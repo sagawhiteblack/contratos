@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contract Studio · Generador de contratos musicales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0D0C11; --surface:#17151D; --surface2:#1E1B26; --border:#2A2733;
+  --text:#EFECE4; --muted:#9B96A4; --brass:#C9A96A; --brass-dim:#8F7A4E;
+  --danger:#D97070; --ok:#7FB88B;
+  --font-display:'Fraunces',Georgia,serif;
+  --font-body:'Instrument Sans',system-ui,sans-serif;
+  --font-mono:'Space Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-size:15px;line-height:1.5;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);background:var(--ink);border:1px solid var(--border);border-radius:6px;padding:9px 11px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brass)}
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 2px rgba(217,112,112,.12)}
+input:disabled{opacity:.4}
+input[type=checkbox]{width:auto;accent-color:var(--brass)}
+input[type=date]{cursor:pointer}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(75%) sepia(20%) saturate(500%) hue-rotate(5deg);cursor:pointer}
+label{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.field{margin-bottom:14px}
+.field.invalid label,.autor-card.invalid .num{color:var(--danger)}
+.required-mark{color:var(--danger);font-weight:700;margin-left:3px}
+.field-error{display:block;color:var(--danger);font-size:11.5px;margin-top:5px;letter-spacing:0;text-transform:none}
+.validation-summary{display:none;background:rgba(217,112,112,.08);border:1px solid rgba(217,112,112,.55);border-radius:8px;color:#F3B0B0;padding:12px 14px;margin-bottom:18px;font-size:13px}
+.validation-summary.show{display:block}
+.row{display:grid;gap:12px}
+.row.c2{grid-template-columns:1fr 1fr}
+.row.c3{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:640px){.row.c2,.row.c3{grid-template-columns:1fr}}
+.btn{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:7px;padding:10px 16px;font-size:14px;font-weight:500;transition:border-color .15s}
+.btn:hover{border-color:var(--brass)}
+.btn.primary{background:var(--brass);border-color:var(--brass);color:#171307;font-weight:600}
+.btn.primary:hover{background:#D8BC82}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:6px 10px;font-size:12.5px}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* ---------- LOGIN ---------- */
+#loginScreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ink);z-index:50}
+.login-card{width:min(380px,90vw);text-align:center}
+.seal{width:74px;height:74px;border-radius:50%;border:1.5px solid var(--brass);margin:0 auto 22px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:24px;color:var(--brass);letter-spacing:.05em;position:relative}
+.seal::after{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid var(--brass-dim);opacity:.55}
+.login-card h1{font-family:var(--font-display);font-weight:600;font-size:26px;margin-bottom:4px}
+.login-card p{color:var(--muted);font-size:13px;margin-bottom:26px}
+.login-card input{text-align:center;font-family:var(--font-mono);letter-spacing:.12em}
+#loginError{color:var(--danger);font-size:13px;margin-top:10px;min-height:18px}
+
+/* ---------- SHELL ---------- */
+#app{display:none;max-width:1080px;margin:0 auto;padding:0 20px 80px}
+header.topbar{display:flex;align-items:center;justify-content:space-between;padding:22px 0 18px;border-bottom:1px solid var(--border);margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .mini-seal{width:38px;height:38px;border-radius:50%;border:1px solid var(--brass);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:13px;color:var(--brass)}
+.brand-name{font-family:var(--font-display);font-size:19px;font-weight:600}
+.brand-sub{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+nav{display:flex;gap:6px}
+nav .btn.active{border-color:var(--brass);color:var(--brass)}
+#syncStatus{font-size:12px;font-family:var(--font-mono);color:var(--muted)}
+#syncStatus.ok{color:var(--ok)} #syncStatus.err{color:var(--danger)}
+
+h2.view-title{font-family:var(--font-display);font-weight:600;font-size:24px;margin-bottom:6px}
+p.view-sub{color:var(--muted);font-size:14px;margin-bottom:26px}
+
+/* ---------- TYPE SELECTOR ---------- */
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:760px){.type-grid{grid-template-columns:1fr}}
+.plaque{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:26px 22px;text-align:left;transition:border-color .15s,transform .15s;color:var(--text)}
+.plaque:hover{border-color:var(--brass);transform:translateY(-2px)}
+.plaque .disc{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--brass);margin-bottom:16px;position:relative}
+.plaque .disc::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--brass)}
+.plaque h3{font-family:var(--font-display);font-size:19px;font-weight:600;margin-bottom:6px}
+.plaque p{color:var(--muted);font-size:13.5px;line-height:1.55}
+@media(prefers-reduced-motion:reduce){.plaque:hover{transform:none}}
+
+/* ---------- CARD / FORM ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:26px}
+.card h3.sec{font-family:var(--font-display);font-size:17px;font-weight:600;color:var(--brass);margin:26px 0 14px;padding-top:20px;border-top:1px solid var(--border)}
+.card h3.sec:first-child{margin-top:0;padding-top:0;border-top:none}
+.hint{font-size:12.5px;color:var(--muted);margin-top:-8px;margin-bottom:14px}
+.hint a,.section-hint a{color:var(--brass);text-underline-offset:3px}
+.autor-card{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:16px;margin-bottom:12px;position:relative}
+.autor-card .rm{position:absolute;top:10px;right:10px;background:none;border:1px solid var(--border);border-radius:6px;color:var(--danger);width:30px;height:30px}
+.autor-card .num{font-family:var(--font-mono);font-size:11px;color:var(--brass);margin-bottom:10px;letter-spacing:.1em}
+.total-line{font-family:var(--font-mono);font-size:13px;margin:6px 0 10px}
+.total-line.bad{color:var(--danger)} .total-line.good{color:var(--ok)}
+.actions-bar{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+.check-line{display:flex;align-items:flex-start;gap:9px;margin-bottom:12px;font-size:14px}
+.check-line input{margin-top:3px}
+.check-line label{margin:0;text-transform:none;font-size:14px;color:var(--text);letter-spacing:0;cursor:pointer}
+.option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin:4px 0 14px}
+.option-grid .check-line{margin:0;padding:9px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface2)}
+.sub-card{border:1px solid var(--border);background:var(--surface2);border-radius:9px;padding:16px;margin:10px 0 16px}
+.sub-card[hidden]{display:none}
+.section-hint{color:var(--muted);font-size:12.5px;margin:-6px 0 13px}
+.sx-track-card{border-top:1px solid var(--border);padding-top:16px;margin-top:16px;position:relative}
+.sx-track-card:first-child{border-top:0;padding-top:0;margin-top:0}
+.sx-track-card .track-label{font-family:var(--font-mono);font-size:11px;color:var(--brass);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.sx-track-card .rm-track{position:absolute;right:0;top:10px;background:none;border:1px solid var(--border);border-radius:6px;color:var(--danger);padding:4px 8px;font-size:12px}
+.sx-track-card:first-child .rm-track{top:-6px}
+.export-status{color:var(--muted);font-size:12.5px;align-self:center;min-height:20px}
+.btn[disabled]{opacity:.55;cursor:wait}
+@media(max-width:640px){.option-grid{grid-template-columns:1fr}}
+
+/* ---------- PREVIEW ---------- */
+#previewWrap .paper{background:#FDFCF8;color:#1A1A1A;border-radius:6px;padding:52px 58px;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.7;max-height:70vh;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+@media(max-width:640px){#previewWrap .paper{padding:28px 20px}}
+#previewWrap .paper:focus{outline:2px solid var(--brass)}
+.paper h1{font-size:18px;text-align:center;letter-spacing:.06em;margin-bottom:2px;font-weight:700}
+.paper .subtitle{text-align:center;font-size:12.5px;margin-bottom:20px;font-style:italic}
+.paper .letterhead{text-align:center;margin-bottom:26px;padding-bottom:14px;border-bottom:2px solid #1A1A1A}
+.paper .letterhead .lh-name{font-size:12px;letter-spacing:.28em;text-transform:uppercase}
+.paper .letterhead .lh-sub{font-size:10.5px;color:#555;letter-spacing:.08em;margin-top:3px}
+.paper h2{font-size:13.5px;text-transform:uppercase;letter-spacing:.05em;margin:22px 0 8px}
+.paper p{margin-bottom:12px;text-align:justify}
+.paper ol.clauses{margin:0 0 12px 20px}
+.paper ol.clauses li{margin-bottom:8px;text-align:justify}
+.paper table{width:100%;border-collapse:collapse;margin:14px 0}
+.paper th,.paper td{border:1px solid #1A1A1A;padding:7px 9px;font-size:12.5px;text-align:left}
+.paper th{background:#EFEDE6;text-transform:uppercase;font-size:10.5px;letter-spacing:.05em}
+.paper .sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:60px}
+.paper .sig div{border-top:1px solid #1A1A1A;padding-top:7px;font-size:12.5px;line-height:1.6}
+.paper .meta-line{font-size:11px;color:#666;margin-top:34px;text-align:center;font-family:'Courier New',monospace}
+.edit-note{font-size:12.5px;color:var(--muted);margin:12px 0}
+
+/* ---------- HISTORIAL ---------- */
+.toolbar{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.toolbar input,.toolbar select{width:auto;flex:1;min-width:160px}
+.list-item{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:16px 18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.list-item .t{font-weight:600;font-size:15px}
+.list-item .m{font-size:12.5px;color:var(--muted);font-family:var(--font-mono);margin-top:3px}
+.badge{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--border);border-radius:20px;padding:3px 10px;margin-right:8px}
+.badge.tipo{color:var(--brass);border-color:var(--brass-dim)}
+.badge.st-borrador{color:var(--muted)}
+.badge.st-enviado{color:#8FB8D9;border-color:#3E5568}
+.badge.st-firmado{color:var(--ok);border-color:#3E6849}
+.li-actions{display:flex;gap:6px;flex-wrap:wrap}
+.empty{color:var(--muted);text-align:center;padding:50px 0;font-size:14px}
+
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--brass);color:var(--text);padding:11px 20px;border-radius:8px;font-size:14px;display:none;z-index:60;max-width:90vw}
+
+/* ---------- PRINT ---------- */
+#printArea{display:none}
+@media print{
+  body *{visibility:hidden}
+  body{background:#fff}
+  #printArea{display:block;visibility:visible;position:absolute;inset:0;width:100%}
+  #printArea *{visibility:visible}
+  #printArea .paper{background:#fff;color:#000;box-shadow:none;border-radius:0;max-height:none;overflow:visible;padding:0;font-family:Georgia,'Times New Roman',serif;font-size:11.5pt;line-height:1.6}
+  @page{size:letter;margin:2.2cm 2.4cm}
+  .paper .sig-grid{page-break-inside:avoid}
+  .paper table{page-break-inside:avoid}
+  .paper h2{page-break-after:avoid}
+}
+</style>
+</head>
+<body>
+
+<datalist id="dl-compositores"></datalist>
+<datalist id="dl-paises"></datalist>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="seal">CS</div>
+    <h1>Contratos</h1>
+    <p>Contract Studio · Acuerdos musicales</p>
+    <input type="password" id="pwdInput" placeholder="Contraseña" autocomplete="current-password">
+    <div id="loginError"></div>
+    <button class="btn primary" style="width:100%;margin-top:6px" onclick="tryLogin()">Entrar</button>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mini-seal">CS</div>
+      <div>
+        <div class="brand-name">Contratos</div>
+        <div class="brand-sub">Contract Studio · Music Agreements</div>
+      </div>
+    </div>
+    <nav>
+      <button class="btn" id="navNuevo" onclick="goNuevo()">Nuevo contrato</button>
+      <button class="btn" id="navHistorial" onclick="showView('historial')">Historial</button>
+      <button class="btn" id="navAjustes" onclick="showView('ajustes')">Ajustes</button>
+    </nav>
+    <div id="syncStatus">local</div>
+  </header>
+
+  <section id="view-tipos">
+    <h2 class="view-title">Nuevo contrato</h2>
+    <p class="view-sub">Elige el tipo de acuerdo. El formulario pide la información necesaria, genera el contrato (en español o inglés), y lo deja listo para revisar, editar y exportar en PDF.</p>
+    <div class="type-grid">
+      <button class="plaque" onclick="startContract('split')">
+        <div class="disc"></div>
+        <h3>Split Autoral</h3>
+        <p>División de derechos de autor sobre la composición. Autores, porcentajes, PRO, editoras, IPIs y contactos para firma.</p>
+      </button>
+      <button class="plaque" onclick="startContract('producer')">
+        <div class="disc"></div>
+        <h3>Producer Agreement</h3>
+        <p>Acuerdo de servicios de producción musical de nivel profesional: fee, regalías de master, crédito, garantías y auditoría.</p>
+      </button>
+      <button class="plaque" onclick="startContract('swap')">
+        <div class="disc"></div>
+        <h3>Swap</h3>
+        <p>Colaboración recíproca entre dos partes: una produce, la otra graba. Con reserva del swap a requerimiento, videoclip y release.</p>
+      </button>
+    </div>
+  </section>
+
+  <section id="view-form" style="display:none">
+    <h2 class="view-title" id="formTitle"></h2>
+    <p class="view-sub" id="formSub"></p>
+    <div class="validation-summary" id="validationSummary" role="alert" aria-live="polite"></div>
+    <div class="card" id="formCard"></div>
+    <div class="actions-bar">
+      <button class="btn" onclick="goNuevo()">← Cancelar</button>
+      <button class="btn primary" onclick="generatePreview()">Generar contrato →</button>
+    </div>
+  </section>
+
+  <section id="view-preview" style="display:none">
+    <h2 class="view-title">Vista previa</h2>
+    <p class="edit-note">✎ El texto es editable: haz clic sobre el contrato para ajustar cualquier cláusula antes de guardar o exportar.</p>
+    <div id="previewWrap"><div class="paper" id="paper" contenteditable="true" spellcheck="false"></div></div>
+    <div class="actions-bar">
+      <button class="btn" onclick="backToForm()">← Volver al formulario</button>
+      <button class="btn" onclick="saveContract('Borrador')">Guardar borrador</button>
+      <button class="btn" onclick="saveContract('Enviado')">Guardar como enviado</button>
+      <button class="btn primary" id="exportBtn" onclick="exportDeliverables()">Exportar PDF</button>
+      <span class="export-status" id="exportStatus" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section id="view-historial" style="display:none">
+    <h2 class="view-title">Historial</h2>
+    <p class="view-sub">Todos los contratos guardados en <span style="font-family:var(--font-mono)">sagawhiteblack/contratos</span>.</p>
+    <div class="toolbar">
+      <input id="searchInput" placeholder="Buscar por título, artista, canción…" oninput="renderList()">
+      <select id="filterTipo" onchange="renderList()">
+        <option value="">Todos los tipos</option>
+        <option value="split">Split Autoral</option>
+        <option value="producer">Producer Agreement</option>
+        <option value="swap">Swap</option>
+      </select>
+      <select id="filterEstado" onchange="renderList()">
+        <option value="">Todos los estados</option>
+        <option>Borrador</option><option>Enviado</option><option>Firmado</option>
+      </select>
+      <button class="btn" onclick="loadFromGitHub(true)">↻ Sincronizar</button>
+    </div>
+    <div id="contractList"></div>
+  </section>
+
+  <section id="view-ajustes" style="display:none">
+    <h2 class="view-title">Ajustes</h2>
+    <p class="view-sub">Conexión con GitHub para guardar la base de datos de contratos en el repositorio.</p>
+    <div class="card">
+      <h3 class="sec">GitHub</h3>
+      <div class="field">
+        <label>Token de acceso personal (fine-grained, con permiso Contents: Read &amp; Write sobre sagawhiteblack/contratos)</label>
+        <input type="password" id="ghToken" placeholder="github_pat_…">
+      </div>
+      <p class="hint">El token se guarda solo en este navegador (localStorage). Los contratos y el directorio de compositores se almacenan en <span style="font-family:var(--font-mono)">data/contratos.json</span> dentro del repo. Usa un repositorio privado y separado del sitio público para no exponer contratos ni datos personales.</p>
+      <div class="actions-bar" style="margin-top:10px">
+        <button class="btn primary" onclick="saveToken()">Guardar token</button>
+        <button class="btn" onclick="testConnection()">Probar conexión</button>
+        <button class="btn danger" onclick="clearToken()">Borrar token</button>
+      </div>
+      <h3 class="sec">Directorio de compositores</h3>
+      <p class="hint">Nombres guardados automáticamente desde los splits: <span id="dirCount" style="font-family:var(--font-mono)">0</span></p>
+      <h3 class="sec">Sesión</h3>
+      <button class="btn" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script src="assets/vendor/pdf-lib.min.js"></script>
+<script src="assets/vendor/jszip.min.js"></script>
+<script src="assets/soundexchange/templates.js"></script>
+<script>
+/* ================= CONFIG ================= */
+const PWD_HASH = "dc348e5ace28c534f69005f131c1b3d02bd8d65cc845d2dfdfb3f8b4035316e0";
+const GH_OWNER = "sagawhiteblack";
+const GH_REPO  = "contratos";
+const GH_PATH  = "data/contratos.json";
+const DEF_LEY  = "Estado de Florida, Estados Unidos";
+const DEF_JUR  = "Condado de Miami-Dade, Florida";
+const DEF_COUNTRY = "Estados Unidos";
+const DEF_REGION = "Florida";
+const DEF_CITY = "Miami-Dade";
+const COUNTRY_CODES = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+const SERVICE_OPTIONS = [
+  {id:"full_production", es:"Producción musical integral", en:"full music production"},
+  {id:"coproduction", es:"Co-producción", en:"co-production"},
+  {id:"beat", es:"Creación de beat / instrumental", en:"beat / instrumental creation"},
+  {id:"arrangement", es:"Arreglos musicales", en:"musical arrangement"},
+  {id:"vocal_production", es:"Producción y dirección vocal", en:"vocal production and direction"},
+  {id:"recording", es:"Dirección de grabación", en:"recording direction"},
+  {id:"editing", es:"Edición, comping y afinación", en:"editing, comping and tuning"},
+  {id:"sound_design", es:"Programación y diseño sonoro", en:"programming and sound design"},
+  {id:"musician", es:"Grabación de instrumentos", en:"instrument recording"},
+  {id:"mixing", es:"Mezcla", en:"mixing"},
+  {id:"mastering", es:"Masterización", en:"mastering"},
+  {id:"stems", es:"Entrega de stems / sesión", en:"delivery of stems / session files"}
+];
+
+/* ================= STATE ================= */
+let state = { contratos: [], directorio: [], sha: null, currentType: null, editingId: null, formData: null };
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",3400); }
+function uid(){ return "CT-" + new Date().toISOString().slice(0,10).replace(/-/g,"") + "-" + Math.random().toString(36).slice(2,6).toUpperCase(); }
+function fechaLeg(d, lang){
+  const loc = lang==="en" ? "en-US" : "es-CO";
+  const dt = d ? new Date(d.split("-")[0], d.split("-")[1]-1, d.split("-")[2]) : new Date();
+  return dt.toLocaleDateString(loc,{day:"numeric",month:"long",year:"numeric"});
+}
+async function sha256(str){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const TIPO_NOMBRE = {split:"Split Autoral", producer:"Producer Agreement", swap:"Swap"};
+
+function countryNames(lang="es"){
+  try{
+    const display = new Intl.DisplayNames([lang], {type:"region"});
+    return COUNTRY_CODES.map(code=>display.of(code)).filter(Boolean).sort((a,b)=>a.localeCompare(b,lang));
+  }catch(_){
+    return ["Alemania","Argentina","Brasil","Canadá","Chile","Colombia","España","Estados Unidos","Francia","Italia","México","Perú","Puerto Rico","Reino Unido","República Dominicana","Venezuela"];
+  }
+}
+function renderCountryDatalist(){
+  $("dl-paises").innerHTML = countryNames("es").map(name=>`<option value="${esc(name)}"></option>`).join("");
+}
+function joinNatural(items, lang="es"){
+  const clean = items.filter(Boolean);
+  if(clean.length<2) return clean[0]||"";
+  const last = clean.pop();
+  return clean.join(", ") + (lang==="en" ? " and " : " y ") + last;
+}
+function placeText(city, region, country){ return [city,region,country].filter(Boolean).join(", "); }
+function localizedCountry(name,lang="es"){
+  if(!name) return "";
+  try{
+    const esNames=new Intl.DisplayNames(["es"],{type:"region"});
+    const enNames=new Intl.DisplayNames(["en"],{type:"region"});
+    const normalized=name.trim().toLocaleLowerCase();
+    const code=COUNTRY_CODES.find(c=>c.toLowerCase()===normalized||esNames.of(c).toLocaleLowerCase()===normalized||enNames.of(c).toLocaleLowerCase()===normalized);
+    return code ? (lang==="en"?enNames.of(code):esNames.of(code)) : name;
+  }catch(_){ return name; }
+}
+function projectType(type,lang="es"){
+  const map={Sencillo:{es:"Sencillo",en:"Single"},EP:{es:"EP",en:"EP"},"Álbum":{es:"Álbum",en:"Album"},Otro:{es:"Proyecto",en:"Project"}};
+  return map[type]?.[lang]||type;
+}
+function servicesText(d, lang="es"){
+  const selected = SERVICE_OPTIONS.filter(s=>(d.services||[]).includes(s.id)).map(s=>s[lang]);
+  if(d.serviceOther) selected.push(d.serviceOther);
+  return joinNatural(selected,lang);
+}
+function deliverablesText(d,lang="es"){
+  const ids=d.services||[], out=[];
+  const productionIds=["full_production","coproduction","beat","arrangement","vocal_production","recording","editing","sound_design","musician"];
+  if(ids.some(id=>productionIds.includes(id))) out.push(lang==="en"?"the agreed production files":"los archivos de producción acordados");
+  if(ids.includes("mixing")) out.push(lang==="en"?"final stereo mixes":"mezclas estéreo finales");
+  if(ids.includes("mastering")) out.push(lang==="en"?"release-ready masters":"masters listos para distribución");
+  if(ids.includes("stems")) out.push(lang==="en"?"stems and session files":"stems y archivos de sesión");
+  if(!out.length) out.push(lang==="en"?"the results and files expressly agreed by the Parties":"los resultados y archivos expresamente acordados por las Partes");
+  return joinNatural(out,lang);
+}
+function soundExchangeClause(d,lang="es"){
+  if(!d.sxEnabled) return "";
+  const effective = d.sxEffective==="track"
+    ? (lang==="en"?"with the effective date specified for each Recording in the Repertoire Chart":"con la fecha efectiva indicada para cada Grabación en el Repertoire Chart")
+    : d.sxEffective==="date" && d.sxDate
+    ? (lang==="en"?`effective as of ${fechaLeg(d.sxDate,"en")}`:`con vigencia desde ${fechaLeg(d.sxDate,"es")}`)
+    : (lang==="en"?"retroactive to all available royalties for the covered Recordings":"retroactiva respecto de todas las regalías disponibles de las Grabaciones cubiertas");
+  const percentage=d.sxPctMode==="track"
+    ? (lang==="en"?"the percentage specified for each Recording in the Repertoire Chart":"el porcentaje indicado para cada Grabación en el Repertoire Chart")
+    : `<strong>${esc(d.sxPct)}%</strong>`;
+  if(lang==="en") return `<h2>6. SoundExchange Letter of Direction</h2>
+  <p>In addition to the Production Fee and any Master Points, the Client shall cause the applicable Featured Artist(s) to timely execute and deliver the then-current SoundExchange Featured Artist Letter of Direction and Repertoire Chart directing SoundExchange to pay the Producer ${percentage} of each signing Featured Artist's allocated share of SoundExchange royalties attributable to the Recordings, ${effective}. If more than one Featured Artist's allocation is intended to participate, a valid signature from each applicable performer or authorized LOD signatory shall be obtained, whether on one LOD acceptable to SoundExchange or on separate LODs. The Producer shall promptly provide the payee, tax and repertoire information reasonably required for processing.</p>
+  <p>If direct payment is not implemented or is discontinued for administrative reasons, but the Client or Artist receives amounts corresponding to the agreed share, the Client shall account for and pay such amounts to the Producer within forty-five (45) days after receipt, together with the applicable statement. This Section does not reduce or replace the Master Points or any songwriting or publishing rights. The official SoundExchange forms and then-current submission requirements shall govern the administration of the LOD.</p>`;
+  return `<h2>6. Carta de Instrucción de SoundExchange</h2>
+  <p>Además del Fee de Producción y de los Puntos de Master que correspondan, el Cliente hará que el o los Artistas Destacados aplicables suscriban y entreguen oportunamente la versión vigente de la Featured Artist Letter of Direction y su Repertoire Chart de SoundExchange, instruyendo a SoundExchange para pagar al Productor ${percentage} de la participación asignada a cada Artista Destacado firmante en las regalías de SoundExchange atribuibles a las Grabaciones, ${effective}. Si se pretende que participe la asignación de más de un Artista Destacado, deberá obtenerse la firma válida de cada performer aplicable o de su LOD Signatory autorizado, ya sea en un LOD conjunto aceptable para SoundExchange o en LODs separados. El Productor suministrará oportunamente la información de beneficiario, fiscal y de repertorio razonablemente necesaria para su trámite.</p>
+  <p>Si el pago directo no se implementa o se suspende por razones administrativas, pero el Cliente o el Artista recibe montos correspondientes a la participación pactada, el Cliente rendirá cuentas y pagará dichos montos al Productor dentro de los cuarenta y cinco (45) días siguientes a su recepción, acompañando el estado correspondiente. Esta cláusula no reduce ni sustituye los Puntos de Master ni los derechos autorales o editoriales. Para la administración del LOD regirán los formularios oficiales y requisitos de presentación vigentes de SoundExchange.</p>`;
+}
+function sampleClause(d,lang="es",number=9){
+  const mode=d.sampleMode||"pending";
+  if(lang==="en"){
+    if(mode==="none") return `<h2>${number}. Samples, Interpolations and Third-Party Material</h2>
+    <p>Each Party represents, warrants and covenants that it has not supplied and will not incorporate any uncleared sample of a preexisting sound recording, interpolation or replay of a preexisting composition, producer tag, third-party loop, stock audio, or other preexisting material (collectively, "Third-Party Material") into the Recordings. Properly licensed library or sample-pack material may be used only within the applicable license, including any restrictions concerning commercial releases, Content ID, sublicensing, or isolated distribution, and the supplying Party shall preserve reasonable proof of that license.</p>
+    <p>This representation is continuing. A Party that discovers potential Third-Party Material shall immediately disclose it and suspend final incorporation or release until the Parties approve its removal, replacement, or clearance in writing. The Party that supplied undisclosed or improperly licensed material shall bear the resulting clearance, replacement and claim costs, without reducing the other Party's fee, Master Points or songwriting share.</p>`;
+    const provider={producer:"the Producer",client:"the Client or Artist",both:"both Parties"}[d.sampleProvider]||"the applicable supplying Party";
+    const clearance={client:"The Client shall obtain and document all required clearances",producer:"The Producer shall coordinate and document all required clearances",each:"Each Party shall obtain and document the clearances required for the material it supplies"}[d.sampleClearance]||"The Client shall obtain and document all required clearances";
+    const costs={client:"The Client shall bear all advances, fees, royalties and clearance costs",producer:"The Producer shall bear the expressly approved advances, fees and clearance costs",supplier:"The Party that supplied the applicable material shall bear its advances, fees and clearance costs"}[d.sampleCosts]||"The Client shall bear all advances, fees, royalties and clearance costs";
+    const impact=d.sampleImpact==="written"?"Any adjustment to the Producer's fee, Master Points or songwriting share must be expressly stated in the executed clearance or a written amendment signed by both Parties.":"No clearance, sample-owner demand or third-party participation shall reduce the Producer's fee, Master Points or songwriting share unless the Producer later agrees in a signed writing.";
+    const approval=d.sampleApproval!==false?"No Third-Party Material may be finally incorporated, delivered for distribution, or commercially released until the responsible Party provides reasonable written evidence of all required permissions.":"The responsible Party shall nevertheless secure all permissions required before commercial release.";
+    return `<h2>${number}. Samples, Interpolations and Third-Party Material</h2>
+    <p>The Parties have identified or are evaluating the following Third-Party Material: <strong>${esc(d.sampleDescription||"to be identified and approved in writing")}</strong>, supplied or selected by ${provider}. A sample may require separate permission for the source sound recording and the underlying musical composition; an interpolation or replay may require permission for the underlying composition; and library or sample-pack material remains subject to its license terms.</p>
+    <p>${clearance}. ${costs}. ${approval} A failure or refusal by a rights holder to grant clearance shall not obligate either Party to infringe: the affected material shall be removed or replaced, and the delivery schedule and any additional production work shall be equitably adjusted in writing. ${impact}</p>`;
+  }
+  if(mode==="none") return `<h2>${number}. Samples, interpolaciones y material de terceros</h2>
+  <p>Cada Parte declara, garantiza y se obliga a no haber aportado ni incorporar en las Grabaciones samples no autorizados de grabaciones preexistentes, interpolaciones o replays de composiciones preexistentes, producer tags, loops de terceros, stock audio ni otro material preexistente (conjuntamente, "Material de Terceros"). El material proveniente de librerías o sample packs debidamente licenciados solo podrá usarse dentro del alcance de su licencia, incluidas las restricciones sobre lanzamiento comercial, Content ID, sublicencia o distribución aislada, y la Parte que lo aporte conservará evidencia razonable de dicha licencia.</p>
+  <p>Esta declaración es continua. La Parte que descubra posible Material de Terceros deberá informarlo de inmediato y suspender su incorporación final o lanzamiento hasta que las Partes aprueben por escrito su eliminación, reemplazo o clearance. La Parte que haya aportado material no revelado o indebidamente licenciado asumirá los costos resultantes de clearance, reemplazo y reclamaciones, sin reducir el fee, los Puntos de Master ni la participación autoral de la otra Parte.</p>`;
+  const provider={producer:"el Productor",client:"el Cliente o el Artista",both:"ambas Partes"}[d.sampleProvider]||"la Parte que corresponda";
+  const clearance={client:"El Cliente obtendrá y documentará todas las autorizaciones necesarias",producer:"El Productor coordinará y documentará todas las autorizaciones necesarias",each:"Cada Parte obtendrá y documentará las autorizaciones correspondientes al material que aporte"}[d.sampleClearance]||"El Cliente obtendrá y documentará todas las autorizaciones necesarias";
+  const costs={client:"El Cliente asumirá todos los anticipos, fees, regalías y costos de clearance",producer:"El Productor asumirá únicamente los anticipos, fees y costos de clearance expresamente aprobados",supplier:"La Parte que aportó el material asumirá sus anticipos, fees y costos de clearance"}[d.sampleCosts]||"El Cliente asumirá todos los anticipos, fees, regalías y costos de clearance";
+  const impact=d.sampleImpact==="written"?"Cualquier ajuste al fee, Puntos de Master o participación autoral del Productor deberá constar expresamente en el clearance ejecutado o en una modificación escrita firmada por ambas Partes.":"Ningún clearance, exigencia del titular del sample o participación de terceros reducirá el fee, los Puntos de Master ni la participación autoral del Productor, salvo que este lo acepte posteriormente por escrito firmado.";
+  const approval=d.sampleApproval!==false?"Ningún Material de Terceros podrá incorporarse definitivamente, entregarse para distribución ni lanzarse comercialmente hasta que la Parte responsable entregue evidencia escrita razonable de todas las autorizaciones requeridas.":"La Parte responsable deberá, en todo caso, obtener las autorizaciones exigibles antes del lanzamiento comercial.";
+  return `<h2>${number}. Samples, interpolaciones y material de terceros</h2>
+  <p>Las Partes han identificado o están evaluando el siguiente Material de Terceros: <strong>${esc(d.sampleDescription||"por identificar y aprobar por escrito")}</strong>, aportado o seleccionado por ${provider}. Un sample puede requerir autorización separada sobre la grabación fuente y sobre la composición musical subyacente; una interpolación o replay puede requerir autorización de la composición; y el material de librerías o sample packs permanece sujeto a sus términos de licencia.</p>
+  <p>${clearance}. ${costs}. ${approval} La negativa o falta de clearance de un titular no obligará a ninguna Parte a infringir derechos: el material afectado deberá retirarse o reemplazarse, y el calendario de entrega y cualquier trabajo adicional se ajustarán equitativamente por escrito. ${impact}</p>`;
+}
+function aiClause(d,lang="es",number=10){
+  const mode=d.aiMode||"none";
+  const label={assisted:"AI-Assisted",generated:"AI-Generated",pending:lang==="en"?"the classification required by the final use and then-current rules":"la clasificación que corresponda al uso final y a las reglas vigentes"}[d.aiLabel]||(mode==="generative"?"AI-Generated":"AI-Assisted");
+  if(lang==="en"){
+    const use=mode==="none"
+      ? `The Parties shall not use generative artificial intelligence to create expressive music, lyrics, performances or sound-recording elements for the Project. Ordinary technical tools may be used only where they do not generate a new performance, retain Project assets for model training, or create a digital replica.`
+      : mode==="assistive"
+      ? `AI-assisted technical processing is permitted solely for the following disclosed purposes: <strong>${esc(d.aiDetails)}</strong>. It may not create a new expressive performance, composition or digital replica.`
+      : `Generative AI may be used solely for the following disclosed tools and purposes: <strong>${esc(d.aiDetails)}</strong>. No additional model, provider, input class or expressive use is authorized without prior written approval.`;
+    const upload=d.aiUpload
+      ? `Non-public audio, vocals, stems or session files may be uploaded only to the specifically authorized services (${esc(d.aiProviders||"none identified")}) and only under terms approved by the Parties that do not grant broader training, ownership, publicity or sublicensing rights.`
+      : `Neither Party may upload non-public audio, vocals, stems or session files to any third-party AI service without prior written consent identifying the service, purpose, retention policy and applicable terms.`;
+    const replica=d.aiReplica
+      ? `The Parties are considering the following digital-replica use: <strong>${esc(d.aiReplicaDetails)}</strong>. This Agreement does not authorize that use. Before any creation, processing or release, the affected person or authorized representative must sign a separate, clear and conspicuous consent specifying the replica, intended use, media, term, territory, security, compensation and any reuse or revocation terms.`
+      : `No voice clone, voice conversion, synthetic performance, digital double, or other replica of an identifiable person's voice, likeness or identity is authorized. Any such use requires a separate, clear and conspicuous written consent containing reasonably specific details and agreed compensation before creation or release.`;
+    const training=d.aiTraining
+      ? `The Parties are considering the following model-training or fine-tuning activity: <strong>${esc(d.aiTrainingDetails)}</strong>. It remains prohibited unless a separate signed rider identifies the model, datasets, permitted purpose, retention, security, outputs, ownership, compensation and deletion obligations.`
+      : `Project materials may not be used to train, retrain, fine-tune, ground or improve any model, dataset, synthetic voice or digital-replica system.`;
+    const classification=mode==="none"
+      ? `No AI-Assisted or AI-Generated classification shall be applied unless the actual production process later qualifies under then-current law, platform policy or industry standards; any such material change requires prior written disclosure and approval.`
+      : `Metadata and platform submissions shall use the label <strong>${esc(label)}</strong> where applicable under then-current law, platform policy or industry standards.`;
+    return `<h2>${number}. Artificial Intelligence; Digital Replicas</h2>
+    <p>${use} ${upload}</p>
+    <p>${replica} ${training}</p>
+    <p>The Party using an AI tool shall preserve a reasonable production log identifying the provider, tool, material supplied, material generated and applicable license terms; represents that the use and output are lawfully authorized and do not infringe or impersonate any third party; and shall promptly replace any challenged material. The Parties acknowledge that AI-generated material may not qualify for copyright protection absent sufficient human authorship. Any copyright registration, metadata or platform submission shall truthfully disclose or exclude AI-generated material as required and preserve the Producer's demonstrable human authorship. ${classification}</p>`;
+  }
+  const use=mode==="none"
+    ? `Las Partes no utilizarán inteligencia artificial generativa para crear música, letra, interpretaciones ni elementos expresivos de las Grabaciones. Solo podrán emplearse herramientas técnicas ordinarias cuando no generen una interpretación nueva, no retengan activos del Proyecto para entrenar modelos ni creen una réplica digital.`
+    : mode==="assistive"
+    ? `Se permite procesamiento técnico asistido por IA exclusivamente para los siguientes usos revelados: <strong>${esc(d.aiDetails)}</strong>. No podrá crear una nueva interpretación, composición ni réplica digital.`
+    : `La IA generativa podrá utilizarse únicamente con las siguientes herramientas y finalidades reveladas: <strong>${esc(d.aiDetails)}</strong>. Ningún otro modelo, proveedor, tipo de input o uso expresivo queda autorizado sin aprobación previa y escrita.`;
+  const upload=d.aiUpload
+    ? `El audio no publicado, voces, stems o sesiones solo podrán subirse a los servicios específicamente autorizados (${esc(d.aiProviders||"ninguno identificado")}) y bajo términos aprobados por las Partes que no concedan derechos más amplios de entrenamiento, titularidad, publicidad o sublicencia.`
+    : `Ninguna Parte podrá subir audio no publicado, voces, stems o sesiones a un servicio de IA de terceros sin consentimiento previo y escrito que identifique el servicio, finalidad, política de retención y términos aplicables.`;
+  const replica=d.aiReplica
+    ? `Las Partes contemplan el siguiente posible uso de réplica digital: <strong>${esc(d.aiReplicaDetails)}</strong>. Este Acuerdo no lo autoriza. Antes de cualquier creación, procesamiento o lanzamiento, la persona afectada o su representante autorizado deberá firmar un consentimiento separado, claro y visible que especifique la réplica, uso, medios, plazo, territorio, seguridad, compensación y condiciones de reutilización o revocación.`
+    : `No se autoriza clonación de voz, voice conversion, interpretación sintética, doble digital ni otra réplica de la voz, imagen o identidad de una persona identificable. Cualquier uso requerirá antes de su creación o lanzamiento un consentimiento escrito separado, claro y visible, con detalles razonablemente específicos y compensación acordada.`;
+  const training=d.aiTraining
+    ? `Las Partes contemplan la siguiente actividad de entrenamiento o fine-tuning: <strong>${esc(d.aiTrainingDetails)}</strong>. Permanecerá prohibida salvo que un rider separado y firmado identifique el modelo, datasets, finalidad permitida, retención, seguridad, outputs, titularidad, compensación y obligaciones de eliminación.`
+    : `Los materiales del Proyecto no podrán usarse para entrenar, reentrenar, afinar, alimentar o mejorar modelos, datasets, voces sintéticas ni sistemas de réplica digital.`;
+  const classification=mode==="none"
+    ? `No se aplicará una clasificación AI-Assisted o AI-Generated salvo que el proceso de producción llegue a calificar conforme a la ley, política de plataforma o estándares de industria vigentes; cualquier cambio material requerirá revelación y aprobación previa por escrito.`
+    : `La metadata y las entregas a plataformas utilizarán la etiqueta <strong>${esc(label)}</strong> cuando resulte aplicable bajo la ley, política de plataforma o estándares de industria vigentes.`;
+  return `<h2>${number}. Inteligencia artificial y réplicas digitales</h2>
+  <p>${use} ${upload}</p>
+  <p>${replica} ${training}</p>
+  <p>La Parte que use una herramienta de IA conservará un registro razonable de producción que identifique proveedor, herramienta, material suministrado, material generado y términos de licencia aplicables; garantiza que el uso y el resultado están lícitamente autorizados y no infringen ni suplantan a terceros; y reemplazará oportunamente cualquier material objetado. Las Partes reconocen que el material generado por IA puede no ser protegible por derecho de autor sin suficiente autoría humana. Toda solicitud de registro, metadata o entrega a plataformas deberá revelar o excluir verazmente el material generado por IA cuando corresponda y preservar la autoría humana demostrable del Productor. ${classification}</p>`;
+}
+
+/* Calendario nativo: abrir el picker al hacer clic en cualquier campo de fecha */
+document.addEventListener("click", e=>{
+  if(e.target && e.target.matches && e.target.matches('input[type="date"]')){
+    try{ e.target.showPicker(); }catch(_){}
+  }
+});
+
+/* ================= LOGIN ================= */
+async function tryLogin(){
+  const v = $("pwdInput").value;
+  if(await sha256(v) === PWD_HASH){ sessionStorage.setItem("swb_auth","1"); enterApp(); }
+  else { $("loginError").textContent = "Contraseña incorrecta."; $("pwdInput").value = ""; }
+}
+document.addEventListener("keydown", e=>{
+  if(e.key==="Enter" && document.activeElement===$("pwdInput")) tryLogin();
+});
+function logout(){ sessionStorage.removeItem("swb_auth"); location.reload(); }
+function enterApp(){
+  $("loginScreen").style.display="none";
+  $("app").style.display="block";
+  loadLocal(); renderCountryDatalist(); renderDatalist(); renderList(); showView("tipos");
+  if(getToken()) loadFromGitHub(false);
+}
+if(sessionStorage.getItem("swb_auth")==="1"){ window.addEventListener("DOMContentLoaded", enterApp); }
+
+/* ================= NAV ================= */
+function showView(name){
+  ["tipos","form","preview","historial","ajustes"].forEach(v=>{
+    const el = $("view-"+v); if(el) el.style.display = (v===name)?"block":"none";
+  });
+  $("navNuevo").classList.toggle("active", ["tipos","form","preview"].includes(name));
+  $("navHistorial").classList.toggle("active", name==="historial");
+  $("navAjustes").classList.toggle("active", name==="ajustes");
+  if(name==="ajustes"){ $("ghToken").value = getToken() || ""; $("dirCount").textContent = state.directorio.length; }
+  if(name==="historial") renderList();
+  window.scrollTo(0,0);
+}
+function goNuevo(){ state.editingId=null; state.formData=null; showView("tipos"); }
+
+/* ================= STORAGE ================= */
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem("swb_contratos"); if(raw) state.contratos = JSON.parse(raw);
+    const dir = localStorage.getItem("swb_directorio"); if(dir) state.directorio = JSON.parse(dir);
+  }catch(e){}
+}
+function saveLocal(){
+  localStorage.setItem("swb_contratos", JSON.stringify(state.contratos));
+  localStorage.setItem("swb_directorio", JSON.stringify(state.directorio));
+}
+function getToken(){ return localStorage.getItem("swb_gh_token") || ""; }
+function setSync(txt, cls){ const s=$("syncStatus"); s.textContent=txt; s.className=cls||""; }
+function saveToken(){
+  const t = $("ghToken").value.trim();
+  if(!t){ toast("Pega un token válido."); return; }
+  localStorage.setItem("swb_gh_token", t); toast("Token guardado."); loadFromGitHub(true);
+}
+function clearToken(){ localStorage.removeItem("swb_gh_token"); $("ghToken").value=""; setSync("local"); toast("Token eliminado. Trabajando solo en local."); }
+
+async function ghRequest(method, body){
+  const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_PATH}`;
+  return fetch(url, {
+    method,
+    headers: { "Authorization":"Bearer "+getToken(), "Accept":"application/vnd.github+json", ...(body?{"Content-Type":"application/json"}:{}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+}
+async function testConnection(){
+  if(!getToken()){ toast("Primero guarda un token."); return; }
+  setSync("probando…");
+  const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}`, { headers:{ "Authorization":"Bearer "+getToken(), "Accept":"application/vnd.github+json" } });
+  if(res.ok){ setSync("conectado","ok"); toast("Conexión correcta con "+GH_OWNER+"/"+GH_REPO+"."); }
+  else { setSync("error","err"); toast("No se pudo conectar ("+res.status+"). Revisa el token y sus permisos."); }
+}
+async function loadFromGitHub(showMsg){
+  if(!getToken()){ if(showMsg) toast("Configura el token de GitHub en Ajustes."); return; }
+  setSync("sincronizando…");
+  try{
+    const res = await ghRequest("GET");
+    if(res.status===404){ state.sha=null; setSync("conectado","ok"); if(showMsg) toast("Repo conectado. Aún no hay datos guardados en la nube."); return; }
+    if(!res.ok) throw new Error(res.status);
+    const j = await res.json();
+    state.sha = j.sha;
+    const data = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,"")))));
+    if(Array.isArray(data.contratos)){
+      const cloudIds = new Set(data.contratos.map(c=>c.id));
+      const localOnly = state.contratos.filter(c=>!cloudIds.has(c.id));
+      state.contratos = [...data.contratos, ...localOnly];
+    }
+    if(Array.isArray(data.directorio)){
+      data.directorio.forEach(p=>mergeDirEntry(p,false));
+    }
+    saveLocal(); renderDatalist(); renderList();
+    setSync("conectado","ok");
+    if(showMsg) toast("Sincronizado: "+state.contratos.length+" contrato(s).");
+  }catch(e){ setSync("error","err"); if(showMsg) toast("Error al sincronizar con GitHub."); }
+}
+async function pushToGitHub(){
+  if(!getToken()){ setSync("local"); return; }
+  setSync("guardando…");
+  try{
+    const payload = { contratos: state.contratos, directorio: state.directorio, actualizado: new Date().toISOString() };
+    const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload,null,2))));
+    const body = { message: "Actualizar contratos ("+new Date().toISOString()+")", content, ...(state.sha?{sha:state.sha}:{}) };
+    let res = await ghRequest("PUT", body);
+    if(res.status===409){
+      await loadFromGitHub(false);
+      res = await ghRequest("PUT", { ...body, sha: state.sha });
+    }
+    if(!res.ok) throw new Error(res.status);
+    const j = await res.json(); state.sha = j.content.sha;
+    setSync("conectado","ok");
+  }catch(e){ setSync("error","err"); toast("Se guardó en local, pero falló la subida a GitHub."); }
+}
+
+/* ================= DIRECTORIO DE COMPOSITORES ================= */
+function mergeDirEntry(p, overwrite=true){
+  if(!p || !p.nombre) return;
+  const i = state.directorio.findIndex(x=>x.nombre.toLowerCase()===p.nombre.toLowerCase());
+  if(i>=0){ if(overwrite) state.directorio[i] = {...state.directorio[i], ...Object.fromEntries(Object.entries(p).filter(([k,v])=>v))}; }
+  else state.directorio.push(p);
+}
+function renderDatalist(){
+  $("dl-compositores").innerHTML = state.directorio
+    .slice().sort((a,b)=>a.nombre.localeCompare(b.nombre))
+    .map(p=>`<option value="${esc(p.nombre)}">`).join("");
+}
+function autofillAutor(input){
+  const name = input.value.trim().toLowerCase(); if(!name) return;
+  const p = state.directorio.find(x=>x.nombre.toLowerCase()===name); if(!p) return;
+  const card = input.closest(".autor-card"); if(!card) return;
+  const set = (cls,val)=>{ const el=card.querySelector(cls); if(el && !el.value) el.value = val||""; };
+  set(".a-pro",p.pro); set(".a-ipipro",p.ipiPro);
+  set(".a-editora",p.editora); set(".a-ipied",p.ipiEditora); set(".a-mail",p.email); set(".a-tel",p.tel);
+}
+function updateDirectoryFrom(autores){
+  (autores||[]).forEach(a=>mergeDirEntry({nombre:a.nombre, pro:a.pro, ipiPro:a.ipiPro, editora:a.editora, ipiEditora:a.ipiEditora, email:a.email, tel:a.tel}));
+  renderDatalist();
+}
+
+/* ================= FORMS ================= */
+function startContract(type, existing){
+  state.currentType = type;
+  state.formData = existing?.datos ? JSON.parse(JSON.stringify(existing.datos)) : null;
+  state.editingId = existing?.id || null;
+  $("formTitle").textContent = TIPO_NOMBRE[type] + (existing ? " · editar" : "");
+  $("formSub").textContent = {
+    split: "Define la obra y la división de derechos autorales entre los compositores.",
+    producer: "Acuerdo de servicios de producción entre el productor y la entidad/disquera del artista.",
+    swap: "Acuerdo de colaboración recíproca entre dos partes: producción a cambio de interpretación."
+  }[type];
+  clearValidation();
+  $("formCard").innerHTML = {split: formSplit, producer: formProducer, swap: formSwap}[type](state.formData);
+  showView("form");
+  if(type==="split"){
+    if(state.formData?.autores?.length) state.formData.autores.forEach(a=>addAutor("autores",a));
+    else { addAutor("autores"); addAutor("autores"); }
+  }
+  if(type==="producer"){ togglePuntos(); toggleOtherService(); toggleSampleUI(); toggleAIUI(); toggleSoundExchange(); }
+  if(type==="swap"){ toggleSwapUI(); }
+  updateTotals();
+}
+
+function inputF(id, label, val="", ph="", type="text", extra=""){
+  const mark = /(^|\s)required(\s|$)/.test(extra) ? `<span class="required-mark" aria-hidden="true">*</span>` : "";
+  return `<div class="field"><label for="${id}">${label}${mark}</label><input id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}" ${extra}></div>`;
+}
+function selectF(id, label, options, val, extra=""){
+  const mark = /(^|\s)required(\s|$)/.test(extra) ? `<span class="required-mark" aria-hidden="true">*</span>` : "";
+  return `<div class="field"><label for="${id}">${label}${mark}</label><select id="${id}" ${extra}>${options.map(o=>`<option value="${o[0]}" ${o[0]===val?"selected":""}>${o[1]}</option>`).join("")}</select></div>`;
+}
+function langField(val){
+  return selectF("f_idioma","Idioma del contrato",[["es","Español"],["en","English"]], val||"es");
+}
+
+/* ---- Autores (Split) ---- */
+function addAutor(listId, a={}){
+  const wrap = $(listId);
+  const n = wrap.querySelectorAll(".autor-card").length + 1;
+  const div = document.createElement("div");
+  div.className = "autor-card";
+  div.innerHTML = `
+    <div class="num">AUTOR ${String(n).padStart(2,"0")}</div>
+    <button class="rm" type="button" title="Quitar" onclick="this.parentElement.remove();renumAutores('${listId}');updateTotals()">✕</button>
+    <div class="row c2">
+      <div class="field"><label>Nombre legal<span class="required-mark" aria-hidden="true">*</span></label><input class="a-nombre" list="dl-compositores" value="${esc(a.nombre||"")}" placeholder="Nombre completo" required oninput="autofillAutor(this)" onchange="autofillAutor(this)"></div>
+      <div class="field"><label>% Split<span class="required-mark" aria-hidden="true">*</span></label><input class="a-pct" type="number" min="0" max="100" step="0.01" value="${esc(a.pct??"")}" required oninput="updateTotals()"></div>
+    </div>
+    <div class="row c2">
+      <div class="field"><label>PRO (sociedad de gestión)</label><input class="a-pro" value="${esc(a.pro||"")}" placeholder="ASCAP, BMI, SESAC, SAYCO…"></div>
+      <div class="field"><label>IPI de la PRO (opcional)</label><input class="a-ipipro" value="${esc(a.ipiPro||"")}"></div>
+    </div>
+    <div class="row c2">
+      <div class="field"><label>Editora (publisher)</label><input class="a-editora" value="${esc(a.editora||"")}" placeholder="Opcional"></div>
+      <div class="field"><label>IPI de la Editora (opcional)</label><input class="a-ipied" value="${esc(a.ipiEditora||"")}"></div>
+    </div>
+    <div class="row c2">
+      <div class="field"><label>Email (para envío a firma)</label><input class="a-mail" type="email" value="${esc(a.email||"")}" placeholder="correo@ejemplo.com"></div>
+      <div class="field"><label>Teléfono (opcional)</label><input class="a-tel" value="${esc(a.tel||"")}"></div>
+    </div>`;
+  wrap.appendChild(div);
+}
+function renumAutores(listId){
+  [...$(listId).querySelectorAll(".autor-card .num")].forEach((el,i)=>el.textContent = "AUTOR "+String(i+1).padStart(2,"0"));
+}
+function readAutores(listId){
+  return [...$(listId).querySelectorAll(".autor-card")].map(r=>({
+    nombre: r.querySelector(".a-nombre").value.trim(),
+    pct: parseFloat(r.querySelector(".a-pct").value)||0,
+    pro: r.querySelector(".a-pro").value.trim(),
+    ipiPro: r.querySelector(".a-ipipro").value.trim(),
+    editora: r.querySelector(".a-editora").value.trim(),
+    ipiEditora: r.querySelector(".a-ipied").value.trim(),
+    email: r.querySelector(".a-mail").value.trim(),
+    tel: r.querySelector(".a-tel").value.trim()
+  })).filter(a=>a.nombre);
+}
+function updateTotals(){
+  const el = $("autores"); if(!el) return;
+  const tot = [...el.querySelectorAll(".a-pct")].reduce((s,i)=>s+(parseFloat(i.value)||0),0);
+  const line = $("autores-total");
+  if(line){ line.textContent = "Total: "+tot.toFixed(2)+"%"; line.className = "total-line "+(Math.abs(tot-100)<0.01?"good":"bad"); }
+}
+
+/* ---- Split Autoral ---- */
+function formSplit(d){ d=d||{};
+  return `
+  <h3 class="sec">La obra</h3>
+  <div class="row c3">
+    ${inputF("s_titulo","Título de la obra", d.titulo||"", "Título de la canción", "text", "required")}
+    ${inputF("s_fecha","Fecha del acuerdo", d.fecha||"", "", "date", "required")}
+    ${langField(d.idioma)}
+  </div>
+  <h3 class="sec">Lugar de firma</h3>
+  <p class="section-hint">Escribe el país y selecciona una sugerencia. El estado, departamento o provincia es opcional.</p>
+  <div class="row c3">
+    ${inputF("s_ciudad","Ciudad", d.ciudad||d.lugar||"", "Ej: Bogotá", "text", "required autocomplete=\"address-level2\"")}
+    ${inputF("s_region","Estado / Departamento / Provincia (opcional)", d.region||"", "Ej: Florida", "text", "autocomplete=\"address-level1\"")}
+    ${inputF("s_pais","País", d.pais||"", "Empieza a escribir…", "text", "list=\"dl-paises\" autocomplete=\"country-name\" required")}
+  </div>
+  <h3 class="sec">Autores y porcentajes</h3>
+  <p class="hint">El total debe sumar 100%. Al escribir un nombre, el sistema sugiere compositores guardados de splits anteriores y autocompleta sus datos.</p>
+  <div id="autores"></div>
+  <div class="total-line" id="autores-total">Total: 0%</div>
+  <button class="btn small" type="button" onclick="addAutor('autores')">+ Agregar autor</button>
+  <h3 class="sec">Notas adicionales (opcional)</h3>
+  <div class="field"><textarea id="s_notas" rows="3" placeholder="Acuerdos particulares, editoras administradoras, etc.">${esc(d.notas||"")}</textarea></div>`;
+}
+
+/* ---- Producer Agreement ---- */
+function initialSxTracks(d){
+  if(Array.isArray(d.sxTracks)&&d.sxTracks.length) return d.sxTracks;
+  const count=Math.max(1,Math.min(14,Number(d.numCanciones)||1));
+  return Array.from({length:count},(_,i)=>({
+    title:i===0?(d.titulo||""):"", pct:d.sxPct||"", effectiveDate:"", version:"Studio",
+    isrc:"", release:d.tipoProy&&d.tipoProy!=="Sencillo"?(d.titulo||""):"", label:d.cliEnt||"", releaseDate:"", otherArtists:""
+  }));
+}
+function sxTrackCard(track={},index=0){
+  const n=index+1;
+  return `<div class="sx-track-card">
+    <div class="track-label">Grabación ${n}</div>
+    <button type="button" class="rm-track" onclick="removeSxTrack(this)" aria-label="Eliminar grabación ${n}">Eliminar</button>
+    <div class="row c3">
+      <div class="field"><label for="sx_track_title_${n}">Título de la grabación<span class="required-mark" aria-hidden="true">*</span></label><input id="sx_track_title_${n}" class="sx-track-title" value="${esc(track.title||"")}" placeholder="Título exacto del track"></div>
+      <div class="field sx-track-pct-field"><label for="sx_track_pct_${n}">% para el beneficiario<span class="required-mark" aria-hidden="true">*</span></label><input id="sx_track_pct_${n}" class="sx-track-pct" type="number" min="0.01" max="100" step="0.01" value="${esc(track.pct||"")}" placeholder="Ej: 10"></div>
+      <div class="field sx-track-date-field"><label for="sx_track_date_${n}">Fecha efectiva del track<span class="required-mark" aria-hidden="true">*</span></label><input id="sx_track_date_${n}" class="sx-track-date" type="date" value="${esc(track.effectiveDate||"")}"></div>
+    </div>
+    <div class="row c3">
+      <div class="field"><label for="sx_track_version_${n}">Versión</label><input id="sx_track_version_${n}" class="sx-track-version" value="${esc(track.version||"")}" placeholder="Studio / Remix / Radio Edit"></div>
+      <div class="field"><label for="sx_track_isrc_${n}">ISRC (opcional)</label><input id="sx_track_isrc_${n}" class="sx-track-isrc" value="${esc(track.isrc||"")}" placeholder="US-XXX-26-00001"></div>
+      <div class="field"><label for="sx_track_release_${n}">Álbum o lanzamiento</label><input id="sx_track_release_${n}" class="sx-track-release" value="${esc(track.release||"")}"></div>
+    </div>
+    <div class="row c3">
+      <div class="field"><label for="sx_track_label_${n}">Sello</label><input id="sx_track_label_${n}" class="sx-track-label-input" value="${esc(track.label||"")}"></div>
+      <div class="field"><label for="sx_track_release_date_${n}">Fecha de lanzamiento</label><input id="sx_track_release_date_${n}" class="sx-track-release-date" type="date" value="${esc(track.releaseDate||"")}"></div>
+      <div class="field"><label for="sx_track_other_${n}">Otros artistas en el track</label><input id="sx_track_other_${n}" class="sx-track-other" value="${esc(track.otherArtists||"")}" placeholder="Featuring / colaboradores"></div>
+    </div>
+  </div>`;
+}
+function addSxTrack(track={}){
+  const wrap=$("p_sxTracks"); if(!wrap) return;
+  const index=wrap.querySelectorAll(".sx-track-card").length;
+  if(index>=14){ toast("El formato oficial incluido admite 14 grabaciones por chart."); return; }
+  wrap.insertAdjacentHTML("beforeend",sxTrackCard(track,index));
+  renumberSxTracks(); toggleSoundExchange();
+}
+function removeSxTrack(btn){
+  const wrap=$("p_sxTracks"); if(!wrap) return;
+  if(wrap.querySelectorAll(".sx-track-card").length<=1){ toast("El LOD debe incluir al menos una grabación."); return; }
+  btn.closest(".sx-track-card")?.remove(); renumberSxTracks();
+}
+function renumberSxTracks(){
+  const cards=[...document.querySelectorAll("#p_sxTracks .sx-track-card")];
+  cards.forEach((card,i)=>{
+    const n=i+1; card.querySelector(".track-label").textContent=`Grabación ${n}`;
+    const rm=card.querySelector(".rm-track"); if(rm) rm.setAttribute("aria-label",`Eliminar grabación ${n}`);
+  });
+}
+function readSxTracks(){
+  return [...document.querySelectorAll("#p_sxTracks .sx-track-card")].map(card=>({
+    title:card.querySelector(".sx-track-title").value.trim(), pct:card.querySelector(".sx-track-pct").value,
+    effectiveDate:card.querySelector(".sx-track-date").value, version:card.querySelector(".sx-track-version").value.trim(),
+    isrc:card.querySelector(".sx-track-isrc").value.trim().toUpperCase(), release:card.querySelector(".sx-track-release").value.trim(),
+    label:card.querySelector(".sx-track-label-input").value.trim(), releaseDate:card.querySelector(".sx-track-release-date").value,
+    otherArtists:card.querySelector(".sx-track-other").value.trim()
+  }));
+}
+function formProducer(d){
+  const hasSavedData = !!d;
+  d=d||{};
+  const selectedServices = Array.isArray(d.services)
+    ? d.services
+    : (hasSavedData ? [] : ["full_production","arrangement","vocal_production","mixing"]);
+  const legacyOther = d.serviceOther || d.alcance || "";
+  const sxTracks=initialSxTracks(d);
+  return `
+  <h3 class="sec">Productor</h3>
+  <div class="row c3">
+    ${inputF("p_prodLegal","Nombre legal", d.prodLegal||"", "Nombre completo", "text", "required")}
+    ${inputF("p_prodArt","Nombre artístico", d.prodArt||"", "Nombre profesional")}
+    ${inputF("p_prodEnt","Entidad (opcional)", d.prodEnt||"", "LLC / compañía del productor")}
+  </div>
+  <div class="row c3">
+    ${inputF("p_prodMail","Email (opcional)", d.prodMail||"", "Para notificaciones del contrato","email")}
+    ${inputF("p_prodDoc","Documento / Pasaporte (opcional)", d.prodDoc||"")}
+    ${inputF("p_prodDir","Dirección (opcional)", d.prodDir||"", "Ciudad, estado, país")}
+  </div>
+  <h3 class="sec">Cliente (entidad / disquera)</h3>
+  <div class="row c2">
+    ${inputF("p_cliEnt","Entidad / Disquera", d.cliEnt||"", "Nombre de la compañía")}
+    ${inputF("p_cliRep","Nombre legal del representante (opcional)", d.cliRep||"", "Persona autorizada para firmar")}
+  </div>
+  <div class="row c3">
+    ${inputF("p_artArt","Nombre del artista", d.artArt||"", "Nombre artístico")}
+    ${inputF("p_cliMail","Email (opcional)", d.cliMail||"", "Para notificaciones","email")}
+    ${inputF("p_cliDoc","Documento del representante (opcional)", d.cliDoc||"")}
+  </div>
+  ${inputF("p_cliDir","Dirección de la entidad (opcional)", d.cliDir||"", "Dirección, ciudad, estado/departamento, país")}
+  <p class="hint">Debes indicar al menos la entidad/disquera o la persona que contrata. Si el acuerdo es directo con una persona natural, escribe su nombre legal como representante y deja la entidad vacía.</p>
+  <h3 class="sec">El proyecto</h3>
+  <div class="row c3">
+    ${selectF("p_tipoProy","Tipo de proyecto",[["Sencillo","Sencillo"],["EP","EP"],["Álbum","Álbum"],["Otro","Otro"]], d.tipoProy||"Sencillo")}
+    ${inputF("p_titulo","Título del proyecto", d.titulo||"", "Título de la canción / EP / álbum", "text", "required")}
+    ${inputF("p_numCanciones","Número de canciones", d.numCanciones||"1","","number")}
+  </div>
+  <div class="row c2">
+    ${inputF("p_fecha","Fecha del acuerdo", d.fecha||"", "", "date", "required")}
+    ${langField(d.idioma)}
+  </div>
+  <h3 class="sec">Alcance de los servicios (opcional)</h3>
+  <p class="section-hint">Marca únicamente lo contratado. El contrato y la definición de Entregables se adaptarán a esta selección.</p>
+  <div class="option-grid" id="serviceOptions">
+    ${SERVICE_OPTIONS.map(s=>`<div class="check-line"><input type="checkbox" class="p-service" id="svc_${s.id}" value="${s.id}" ${selectedServices.includes(s.id)?"checked":""}><label for="svc_${s.id}">${s.es}</label></div>`).join("")}
+    <div class="check-line"><input type="checkbox" id="p_serviceOtherCheck" ${legacyOther?"checked":""} onchange="toggleOtherService()"><label for="p_serviceOtherCheck">Otros servicios</label></div>
+  </div>
+  <div class="sub-card" id="p_serviceOtherWrap" ${legacyOther?"":"hidden"}>
+    <div class="field"><label for="p_serviceOther">Otros servicios</label><textarea id="p_serviceOther" rows="2" placeholder="Describe el servicio adicional con precisión">${esc(legacyOther)}</textarea></div>
+  </div>
+  <h3 class="sec">Samples, interpolaciones y material de terceros</h3>
+  <p class="section-hint">Esta decisión es obligatoria. Un sample puede requerir autorización separada sobre la grabación original y sobre la composición; una interpolación normalmente requiere autorización de la composición.</p>
+  ${selectF("p_sampleMode","¿El proyecto usará samples, interpolaciones, loops o replays de terceros?",[
+    ["","Selecciona una respuesta…"],
+    ["none","No: no se incorporará material de terceros"],
+    ["yes","Sí: hay material identificado que requiere revisión/clearance"],
+    ["pending","Por determinar: cualquier uso requerirá aprobación previa"]
+  ],d.sampleMode||"","required onchange=\"toggleSampleUI()\"")}
+  <div class="sub-card" id="p_sampleWrap" ${["yes","pending"].includes(d.sampleMode)?"":"hidden"}>
+    <div class="field"><label for="p_sampleDescription">Material y fuente conocida${d.sampleMode==="yes"?'<span class="required-mark" aria-hidden="true">*</span>':""}</label><textarea id="p_sampleDescription" rows="3" placeholder="Título, artista, fragmento, sample pack, URL/licencia, duración y cualquier dato disponible">${esc(d.sampleDescription||"")}</textarea></div>
+    <div class="row c2">
+      ${selectF("p_sampleProvider","¿Quién aporta o selecciona el material?",[["producer","El Productor"],["client","El Cliente / Artista"],["both","Ambas Partes"]],d.sampleProvider||"producer")}
+      ${selectF("p_sampleClearance","Responsable de obtener las autorizaciones",[["client","El Cliente / sello"],["producer","El Productor"],["each","Cada Parte por el material que aporte"]],d.sampleClearance||"client")}
+    </div>
+    <div class="row c2">
+      ${selectF("p_sampleCosts","Quién asume anticipos, fees y costos de clearance",[["client","El Cliente"],["producer","El Productor"],["supplier","La Parte que aportó el material"]],d.sampleCosts||"client")}
+      ${selectF("p_sampleImpact","Efecto sobre fee, puntos y split del Productor",[["protected","No se reducen salvo acuerdo escrito posterior"],["written","Se ajustarán únicamente en el clearance escrito"]],d.sampleImpact||"protected")}
+    </div>
+    <div class="check-line"><input type="checkbox" id="p_sampleApproval" ${d.sampleApproval!==false?"checked":""}><label for="p_sampleApproval">No podrá incorporarse definitivamente ni lanzarse material de terceros sin autorización escrita y evidencia razonable de clearance.</label></div>
+  </div>
+
+  <h3 class="sec">Inteligencia artificial y réplicas digitales</h3>
+  <p class="section-hint">Distingue herramientas técnicas de material expresivo generado. El consentimiento para clonar una voz o identidad nunca queda otorgado automáticamente por este contrato.</p>
+  ${selectF("p_aiMode","Uso de inteligencia artificial en el proyecto",[
+    ["","Selecciona una política…"],
+    ["none","Sin IA generativa: solo herramientas técnicas convencionales"],
+    ["assistive","IA asistida: edición/restauración/separación, sin crear interpretación nueva"],
+    ["generative","IA generativa: puede crear audio, música, letra o interpretación expresiva"]
+  ],d.aiMode||"","required onchange=\"toggleAIUI()\"")}
+  <div class="sub-card" id="p_aiWrap" ${["assistive","generative"].includes(d.aiMode)?"":"hidden"}>
+    <div class="field"><label for="p_aiDetails">Herramientas y uso previsto<span class="required-mark" aria-hidden="true">*</span></label><textarea id="p_aiDetails" rows="3" placeholder="Proveedor, herramienta, finalidad, material de entrada y tipo de resultado">${esc(d.aiDetails||"")}</textarea></div>
+    <div class="row c2">
+      ${selectF("p_aiLabel","Declaración/etiqueta del track",[["assisted","AI-Assisted"],["generated","AI-Generated"],["pending","Por determinar según el uso final y reglas vigentes"]],d.aiLabel||(d.aiMode==="generative"?"generated":"assisted"),d.aiLabel?'data-user-set="1"':"")}
+      ${inputF("p_aiProviders","Servicios autorizados para procesar material",d.aiProviders||"","Ej: herramienta y plan/licencia concretos")}
+    </div>
+    <div class="check-line"><input type="checkbox" id="p_aiUpload" ${d.aiUpload?"checked":""}><label for="p_aiUpload">Se autoriza subir audio no publicado, voces, stems o sesiones únicamente a los servicios identificados arriba y bajo sus términos aprobados.</label></div>
+    <div class="check-line"><input type="checkbox" id="p_aiReplica" ${d.aiReplica?"checked":""} onchange="toggleAIUI()"><label for="p_aiReplica">Se contempla una voz clonada, voice conversion o réplica digital de una persona real.</label></div>
+    <div class="field" id="p_aiReplicaWrap" ${d.aiReplica?"":"hidden"}><label for="p_aiReplicaDetails">Persona, finalidad y uso contemplado<span class="required-mark" aria-hidden="true">*</span></label><textarea id="p_aiReplicaDetails" rows="2" placeholder="Esto no sustituye el consentimiento separado de la persona">${esc(d.aiReplicaDetails||"")}</textarea></div>
+    <div class="check-line"><input type="checkbox" id="p_aiTraining" ${d.aiTraining?"checked":""} onchange="toggleAIUI()"><label for="p_aiTraining">Se contempla entrenar, afinar o alimentar un modelo con material del Proyecto.</label></div>
+    <div class="field" id="p_aiTrainingWrap" ${d.aiTraining?"":"hidden"}><label for="p_aiTrainingDetails">Modelo, datos, duración y finalidad contemplada<span class="required-mark" aria-hidden="true">*</span></label><textarea id="p_aiTrainingDetails" rows="2" placeholder="Requerirá autorización separada y específica">${esc(d.aiTrainingDetails||"")}</textarea></div>
+  </div>
+  <h3 class="sec">Condiciones económicas</h3>
+  <div class="row c3">
+    ${inputF("p_fee","Fee de producción", d.fee??"", "Ej: 10000", "number", "min=\"0\" step=\"0.01\" required")}
+    ${selectF("p_moneda","Moneda",[["USD","USD"],["EUR","EUR"],["COP","COP"]], d.moneda||"USD")}
+    ${selectF("p_pago","Forma de pago",[["firma","100% a la firma del acuerdo"],["entrega","100% contra entrega final"],["otro","Otra (detallar en notas)"]], d.pago||"firma")}
+  </div>
+  <div class="row c2">
+    ${inputF("p_puntos","Puntos de master (%)", d.puntos??"", "Ej: 3", "number")}
+    ${inputF("p_entrega","Plazo de entrega (días)", d.entrega??"30", "", "number")}
+  </div>
+  <div class="row c2">
+    ${inputF("p_revisiones","Rondas de revisiones incluidas", d.revisiones??"2", "", "number", "min=\"0\" step=\"1\"")}
+    ${inputF("p_aceptacion","Días para aceptar o pedir correcciones", d.aceptacion??"7", "", "number", "min=\"1\" step=\"1\"")}
+  </div>
+  <div class="check-line">
+    <input type="checkbox" id="p_bruto" ${d.bruto?"checked":""}>
+    <label for="p_bruto">Puntos libres de deducciones: se calculan sobre los <strong>ingresos brutos desde el lanzamiento</strong>, sin descontar recuperables de inversión, marketing ni otros gastos de la disquera.</label>
+  </div>
+  <h3 class="sec">Participación autoral</h3>
+  ${inputF("p_split","% autoral del productor (opcional)", d.split??"", "Déjalo vacío si se firmará un split aparte", "number")}
+  <p class="hint">Si lo dejas vacío, el contrato no fija un porcentaje pero deja constancia expresa de que el productor <strong>no renuncia</strong> a sus derechos autorales y que, de haber participado como compositor, se firmará un split sheet por separado.</p>
+  <h3 class="sec">Crédito</h3>
+  ${inputF("p_credito","Crédito obligatorio", d.credito||"", "Produced by …")}
+  <p class="hint">Si lo dejas vacío se usará "Produced by" seguido del nombre artístico del productor.</p>
+  <h3 class="sec">SoundExchange (opcional)</h3>
+  <div class="check-line">
+    <input type="checkbox" id="p_sxEnabled" ${d.sxEnabled?"checked":""} onchange="toggleSoundExchange()">
+    <label for="p_sxEnabled">Incluir participación del Productor mediante una Letter of Direction (LOD) de SoundExchange</label>
+  </div>
+  <div class="sub-card" id="p_sxWrap" ${d.sxEnabled?"":"hidden"}>
+    <p class="section-hint">La exportación entregará un ZIP con el contrato en PDF, el LOD oficial completado para firma, el Repertoire Chart oficial en Excel y un checklist de presentación. El porcentaje se expresa sobre la participación del artista destacado, no como “puntos” del master. Cada LOD identifica un solo beneficiario creativo. En una colaboración, se requiere la firma de cada performer aplicable o de su LOD Signatory autorizado; SoundExchange puede aceptar un LOD firmado por todos o LODs separados. <a href="https://www.soundexchange.com/what-we-do/for-artists-labels-and-producers/letters-of-direction/" target="_blank" rel="noopener">Ver requisitos vigentes</a>.</p>
+    <div class="row c2">
+      ${inputF("p_sxArtistName","Nombre del artista solista o grupo en las grabaciones",d.sxArtistName||d.artArt||"","Nombre artístico exacto","text","required")}
+      <div class="field"><label for="p_sxPerformerLegal">Nombre(s) legal(es) del/de los performer(s)<span class="required-mark" aria-hidden="true">*</span></label><textarea id="p_sxPerformerLegal" rows="3" placeholder="Uno por línea; cada persona deberá firmar">${esc(d.sxPerformerLegal||"")}</textarea></div>
+    </div>
+    <div class="row c3">
+      ${inputF("p_sxPayeeName","Nombre de pago del beneficiario",d.sxPayeeName||d.prodEnt||d.prodLegal||"","Solo una persona o compañía","text","required")}
+      ${selectF("p_sxRole","Rol creativo",[["Producer","Producer"],["Mixer","Mixer"],["Engineer","Engineer"],["Re-mixer","Re-mixer"]],d.sxRole||"Producer")}
+      ${inputF("p_sxPayeeId","Payee ID de SoundExchange (opcional)",d.sxPayeeId||"")}
+    </div>
+    <div class="check-line"><input type="checkbox" id="p_sxPayeeCompany" ${d.sxPayeeCompany??!!d.prodEnt?"checked":""} onchange="toggleSoundExchange()"><label for="p_sxPayeeCompany">El nombre de pago es una compañía.</label></div>
+    <div class="check-line" id="p_sxCompanyOwnedWrap"><input type="checkbox" id="p_sxCompanySoleOwned" ${d.sxCompanySoleOwned?"checked":""}><label for="p_sxCompanySoleOwned">Certifico que la compañía pertenece exclusivamente al productor, mixer o ingeniero involucrado en el proceso creativo de estas grabaciones.</label></div>
+    <div class="row c3">
+      ${inputF("p_sxPayeeAddress","Dirección del beneficiario",d.sxPayeeAddress||d.prodDir||"","Incluye c/o cuando aplique","text","required")}
+      ${inputF("p_sxPayeePhone","Teléfono del beneficiario",d.sxPayeePhone||"","+1 305…","tel","required")}
+      ${inputF("p_sxPayeeEmail","Email del beneficiario",d.sxPayeeEmail||d.prodMail||"","Correo asociado al pago","email","required")}
+    </div>
+    <div class="row c2">
+      ${selectF("p_sxPctMode","Porcentaje",[["same","El mismo porcentaje para todas las grabaciones"],["track","El porcentaje varía por grabación"]],d.sxPctMode||"same","onchange=\"toggleSoundExchange()\"")}
+      ${inputF("p_sxPct","Porcentaje común de la participación del artista", d.sxPct??"", "Ej: 10", "number", "min=\"0.01\" max=\"100\" step=\"0.01\"")}
+    </div>
+    <div class="row c2">
+      ${selectF("p_sxEffective","Fecha efectiva",[["retro","Retroactivo a todas las regalías disponibles"],["date","Desde una fecha específica común"],["track","La fecha efectiva varía por grabación"]], d.sxEffective||"retro","onchange=\"toggleSoundExchange()\"")}
+      ${inputF("p_sxDate","Fecha efectiva específica común", d.sxDate||"", "", "date")}
+    </div>
+    <div class="row c3">
+      ${selectF("p_sxSignMethod","Método previsto de firma",[["wet","Firma manuscrita"],["electronic","Firma electrónica"]],d.sxSignMethod||"wet")}
+      ${selectF("p_sxTaxStatus","Documento fiscal",[["on_file","Ya está vigente en SoundExchange"],["us_individual","W-9 · Persona de EE. UU."],["us_company","W-9 · Compañía de EE. UU."],["nonus_individual","W-8BEN · Persona fuera de EE. UU."],["nonus_company","W-8BEN-E · Compañía fuera de EE. UU."]],d.sxTaxStatus||"on_file")}
+      ${selectF("p_sxRoute","Ruta del trámite",[["standard","LOD estándar"],["pre95_standard","Pre-1995: el artista firmará el LOD"],["pre95_default","Pre-1995: solicitud de Default Allocation AMP"]],d.sxRoute||"standard","onchange=\"toggleSoundExchange()\"")}
+    </div>
+    <div class="check-line" id="p_sxAmpAckWrap"><input type="checkbox" id="p_sxAmpAck" ${d.sxAmpAck?"checked":""}><label for="p_sxAmpAck">Confirmo que todas las grabaciones aplicables fueron fijadas antes del 1 de noviembre de 1995, existe un contrato que concede participación en regalías y durante al menos 120 días no fue posible obtener respuesta afirmativa ni negativa del artista. La certificación deberá firmarse y notarizarse.</label></div>
+    <div class="track-label" style="margin-top:18px">Repertoire Chart</div>
+    <p class="section-hint">Incluye una fila por grabación. El ISRC es opcional, pero ayuda a SoundExchange a identificar el track. El formato oficial incluido admite hasta 14 filas; para más grabaciones conviene generar un chart adicional.</p>
+    <div id="p_sxTracks">${sxTracks.map((track,i)=>sxTrackCard(track,i)).join("")}</div>
+    <button class="btn small" type="button" onclick="addSxTrack()">+ Agregar grabación</button>
+  </div>
+  <h3 class="sec">Ley aplicable y jurisdicción</h3>
+  <p class="section-hint">Predeterminado en Florida. Puedes cambiar país, estado/departamento/provincia y ciudad/condado.</p>
+  <div class="row c3">
+    ${inputF("p_leyPais","País", d.leyPais||DEF_COUNTRY, "Empieza a escribir…", "text", "list=\"dl-paises\" autocomplete=\"country-name\" required")}
+    ${inputF("p_leyRegion","Estado / Departamento / Provincia", d.leyRegion||(d.ley&&d.ley!==DEF_LEY?d.ley:DEF_REGION), "Ej: Florida")}
+    ${inputF("p_leyCiudad","Ciudad / Condado", d.leyCiudad||(d.jur&&d.jur!==DEF_JUR?d.jur:DEF_CITY), "Ej: Miami-Dade")}
+  </div>
+  <div class="field"><label>Notas adicionales (opcional)</label><textarea id="p_notas" rows="3">${esc(d.notas||"")}</textarea></div>`;
+}
+function togglePuntos(){}
+function toggleOtherService(){
+  const check=$("p_serviceOtherCheck"), wrap=$("p_serviceOtherWrap"), input=$("p_serviceOther");
+  if(!check||!wrap||!input) return;
+  wrap.hidden=!check.checked;
+  input.disabled=!check.checked;
+  if(!check.checked) clearFieldError(input);
+}
+function toggleSampleUI(){
+  const mode=$("p_sampleMode"), wrap=$("p_sampleWrap");
+  if(!mode||!wrap) return;
+  const active=["yes","pending"].includes(mode.value);
+  wrap.hidden=!active;
+  wrap.querySelectorAll("input,select,textarea").forEach(el=>el.disabled=!active);
+  if(!active) wrap.querySelectorAll("input,select,textarea").forEach(clearFieldError);
+}
+function toggleAIUI(){
+  const mode=$("p_aiMode"), wrap=$("p_aiWrap");
+  if(!mode||!wrap) return;
+  const active=["assistive","generative"].includes(mode.value);
+  wrap.hidden=!active;
+  wrap.querySelectorAll("input,select,textarea").forEach(el=>el.disabled=!active);
+  const label=$("p_aiLabel");
+  if(active&&label&&!label.dataset.userSet){ label.value=mode.value==="generative"?"generated":"assisted"; }
+  if(label&&!label._bound){ label.addEventListener("change",()=>label.dataset.userSet="1"); label._bound=true; }
+  const replica=$("p_aiReplica"), replicaWrap=$("p_aiReplicaWrap"), replicaDetails=$("p_aiReplicaDetails");
+  if(replica&&replicaWrap&&replicaDetails){ replicaWrap.hidden=!active||!replica.checked; replicaDetails.disabled=!active||!replica.checked; if(replicaDetails.disabled) clearFieldError(replicaDetails); }
+  const training=$("p_aiTraining"), trainingWrap=$("p_aiTrainingWrap"), trainingDetails=$("p_aiTrainingDetails");
+  if(training&&trainingWrap&&trainingDetails){ trainingWrap.hidden=!active||!training.checked; trainingDetails.disabled=!active||!training.checked; if(trainingDetails.disabled) clearFieldError(trainingDetails); }
+  if(!active) wrap.querySelectorAll("input,select,textarea").forEach(clearFieldError);
+}
+function toggleSoundExchange(){
+  const check=$("p_sxEnabled"), wrap=$("p_sxWrap");
+  if(!check||!wrap) return;
+  wrap.hidden=!check.checked;
+  wrap.querySelectorAll("input,select,textarea,button").forEach(el=>el.disabled=!check.checked);
+  if(!check.checked){ wrap.querySelectorAll("input,select,textarea").forEach(clearFieldError); return; }
+
+  const company=$("p_sxPayeeCompany"), companyWrap=$("p_sxCompanyOwnedWrap"), companyAck=$("p_sxCompanySoleOwned");
+  if(companyWrap&&companyAck){ companyWrap.hidden=!company.checked; companyAck.disabled=!company.checked; if(!company.checked) clearFieldError(companyAck); }
+
+  const pctMode=$("p_sxPctMode")?.value||"same", pct=$("p_sxPct");
+  if(pct){ pct.disabled=pctMode!=="same"; if(pct.disabled) clearFieldError(pct); }
+  document.querySelectorAll("#p_sxTracks .sx-track-pct-field").forEach(field=>field.hidden=pctMode!=="track");
+  document.querySelectorAll("#p_sxTracks .sx-track-pct").forEach(input=>{ input.disabled=pctMode!=="track"; if(input.disabled) clearFieldError(input); });
+
+  const effective=$("p_sxEffective")?.value||"retro", date=$("p_sxDate");
+  if(date){ date.disabled=effective!=="date"; if(date.disabled) clearFieldError(date); }
+  document.querySelectorAll("#p_sxTracks .sx-track-date-field").forEach(field=>field.hidden=effective!=="track");
+  document.querySelectorAll("#p_sxTracks .sx-track-date").forEach(input=>{ input.disabled=effective!=="track"; if(input.disabled) clearFieldError(input); });
+
+  const route=$("p_sxRoute")?.value||"standard", ampWrap=$("p_sxAmpAckWrap"), ampAck=$("p_sxAmpAck");
+  if(ampWrap&&ampAck){ ampWrap.hidden=route!=="pre95_default"; ampAck.disabled=route!=="pre95_default"; if(ampAck.disabled) clearFieldError(ampAck); }
+  bindSxAutoFill();
+}
+function bindSxAutoFill(){
+  const pairs=[
+    ["p_artArt","p_sxArtistName"],["p_prodDir","p_sxPayeeAddress"],["p_prodMail","p_sxPayeeEmail"],["p_titulo","sx_track_title_1"]
+  ];
+  pairs.forEach(([sourceId,targetId])=>{
+    const source=$(sourceId), target=$(targetId); if(!source||!target||source.dataset.sxBound) return;
+    source.dataset.sxBound="1";
+    if(!target.value.trim()&&source.value.trim()) target.value=source.value;
+    source.addEventListener("input",()=>{ if(!target.value.trim()) target.value=source.value; });
+  });
+  const legal=$("p_prodLegal"), entity=$("p_prodEnt"), payee=$("p_sxPayeeName");
+  if(payee&&!payee.dataset.sxBound){
+    payee.dataset.sxBound="1";
+    const fill=()=>{
+      if(payee.value.trim()) return;
+      const entityName=entity?.value.trim()||""; payee.value=entityName||legal?.value.trim()||"";
+      if(entityName){
+        const company=$("p_sxPayeeCompany"), companyWrap=$("p_sxCompanyOwnedWrap"), companyAck=$("p_sxCompanySoleOwned");
+        if(company){ company.checked=true; if(companyWrap) companyWrap.hidden=false; if(companyAck) companyAck.disabled=false; }
+      }
+    };
+    fill();
+    legal?.addEventListener("input",fill); entity?.addEventListener("input",fill);
+  }
+}
+
+/* ---- Swap ---- */
+function formSwap(d){ d=d||{};
+  return `
+  <h3 class="sec">Parte 1 — El Productor</h3>
+  <p class="hint">Quien produce la Canción A y recibe la interpretación en la Canción B.</p>
+  <div class="row c3">
+    ${inputF("w_p1Legal","Nombre legal", d.p1Legal||"")}
+    ${inputF("w_p1Art","Nombre artístico", d.p1Art||"")}
+    ${inputF("w_p1Ent","Entidad (opcional)", d.p1Ent||"")}
+  </div>
+  ${inputF("w_p1Mail","Email", d.p1Mail||"", "Para notificaciones","email")}
+  <h3 class="sec">Parte 2 — El Artista</h3>
+  <p class="hint">Quien recibe la producción de la Canción A y graba su interpretación en la Canción B.</p>
+  <div class="row c3">
+    ${inputF("w_p2Legal","Nombre legal", d.p2Legal||"")}
+    ${inputF("w_p2Art","Nombre artístico", d.p2Art||"")}
+    ${inputF("w_p2Ent","Entidad / Sello (opcional)", d.p2Ent||"")}
+  </div>
+  ${inputF("w_p2Mail","Email", d.p2Mail||"", "Para notificaciones","email")}
+  <div class="row c3">
+    ${inputF("w_fecha","Fecha del acuerdo", d.fecha||"", "", "date")}
+    ${inputF("w_lugar","Lugar de firma", d.lugar||"", "Ciudad, país")}
+    ${langField(d.idioma)}
+  </div>
+
+  <h3 class="sec">Canción A — El Productor produce para el Artista</h3>
+  ${inputF("w_tituloA","Título de la Canción A", d.tituloA||"", "Puede ser un título de trabajo")}
+  <div class="check-line">
+    <input type="checkbox" id="w_feeCheck" ${d.feeA?"checked":""} onchange="toggleSwapUI()">
+    <label for="w_feeCheck">Las partes acordaron un fee de producción para la Canción A (si no se marca, el contrato establece que no hay fee por el modelo de intercambio)</label>
+  </div>
+  <div class="row c2">
+    ${inputF("w_feeA","Fee de producción (USD)", d.feeA??"", "Ej: 3000", "number")}
+    ${inputF("w_entregaA","Plazo de entrega de la producción (días)", d.entregaA??"30", "", "number")}
+  </div>
+  <div class="check-line">
+    <input type="checkbox" id="w_puntosCheck" ${d.puntosA?"checked":""} onchange="toggleSwapUI()">
+    <label for="w_puntosCheck">El Productor recibe puntos de master en la Canción A</label>
+  </div>
+  ${inputF("w_puntosA","Puntos de master del Productor (%)", d.puntosA??"", "Ej: 2", "number")}
+  <div class="check-line">
+    <input type="checkbox" id="w_autorA" ${d.autorA?"checked":""}>
+    <label for="w_autorA">El Productor participa como coautor de la Canción A (el porcentaje se fijará en un split autoral aparte)</label>
+  </div>
+
+  <h3 class="sec">Canción B — El Artista graba para el Productor</h3>
+  ${inputF("w_tituloB","Título de la Canción B", d.tituloB||"", "Puede ser un título de trabajo")}
+  ${selectF("w_modoB","Momento de la grabación",[
+    ["plazo","Plazo fijo: el Artista entrega dentro de un plazo desde la firma"],
+    ["req","Reserva del swap: el Artista entrega cuando el Productor lo solicite"]
+  ], d.modoB||"req")}
+  <div class="row c2">
+    ${inputF("w_entregaB","Días para entregar (desde la firma o desde la solicitud)", d.entregaB??"30", "", "number")}
+    ${inputF("w_vigencia","Vigencia de la reserva en años (opcional)", d.vigencia??"", "Vacío = sin límite de tiempo", "number")}
+  </div>
+  <p class="hint" id="w_modoHint"></p>
+  <div class="check-line">
+    <input type="checkbox" id="w_autorB" ${d.autorB?"checked":""}>
+    <label for="w_autorB">El Artista participa como coautor de la Canción B (el porcentaje se fijará en un split autoral aparte)</label>
+  </div>
+  <div class="check-line">
+    <input type="checkbox" id="w_video" ${d.video!==false?"checked":""}>
+    <label for="w_video">El Artista se compromete a estar disponible para el videoclip de la Canción B</label>
+  </div>
+
+  <h3 class="sec">Marco legal y notas</h3>
+  <div class="row c2">
+    ${inputF("w_ley","Ley aplicable", d.ley||DEF_LEY)}
+    ${inputF("w_jur","Jurisdicción", d.jur||DEF_JUR)}
+  </div>
+  <div class="field"><label>Notas adicionales (opcional)</label><textarea id="w_notas" rows="3">${esc(d.notas||"")}</textarea></div>`;
+}
+function toggleSwapUI(){
+  const feeChk = $("w_feeCheck"), ptsChk = $("w_puntosCheck");
+  if(feeChk) $("w_feeA").disabled = !feeChk.checked;
+  if(ptsChk) $("w_puntosA").disabled = !ptsChk.checked;
+  const modo = $("w_modoB");
+  if(modo){
+    const hint = $("w_modoHint");
+    const upd = ()=>{
+      const req = modo.value==="req";
+      $("w_vigencia").disabled = !req;
+      hint.textContent = req
+        ? "Reserva del swap: el Productor puede pedir la grabación cuando lo requiera (en 1 mes o en 5 años). El Artista tendrá los días indicados para entregar desde la solicitud escrita."
+        : "Plazo fijo: el Artista debe entregar la grabación dentro de los días indicados contados desde la firma del acuerdo.";
+    };
+    modo.onchange = upd; upd();
+  }
+}
+
+/* ================= LECTURA DE FORMULARIOS ================= */
+function readForm(){
+  const t = state.currentType;
+  if(t==="split") return {
+    idioma:$("f_idioma").value,
+    titulo:$("s_titulo").value.trim(), fecha:$("s_fecha").value,
+    ciudad:$("s_ciudad").value.trim(), region:$("s_region").value.trim(), pais:$("s_pais").value.trim(),
+    lugar:placeText($("s_ciudad").value.trim(),$("s_region").value.trim(),$("s_pais").value.trim()),
+    notas:$("s_notas").value.trim(), autores:readAutores("autores")
+  };
+  if(t==="producer"){
+    const services=[...document.querySelectorAll(".p-service:checked")].map(el=>el.value);
+    const serviceOther=$("p_serviceOtherCheck").checked ? $("p_serviceOther").value.trim() : "";
+    const sxEnabled=$("p_sxEnabled").checked;
+    const sxTracks=sxEnabled?readSxTracks():[];
+    const sampleMode=$("p_sampleMode").value;
+    const sampleActive=["yes","pending"].includes(sampleMode);
+    const aiMode=$("p_aiMode").value;
+    const aiActive=["assistive","generative"].includes(aiMode);
+    const leyPais=$("p_leyPais").value.trim()||DEF_COUNTRY;
+    const leyRegion=$("p_leyRegion").value.trim();
+    const leyCiudad=$("p_leyCiudad").value.trim();
+    return {
+      idioma:$("f_idioma").value,
+      prodLegal:$("p_prodLegal").value.trim(), prodArt:$("p_prodArt").value.trim(), prodEnt:$("p_prodEnt").value.trim(),
+      prodMail:$("p_prodMail").value.trim(), prodDoc:$("p_prodDoc").value.trim(), prodDir:$("p_prodDir").value.trim(),
+      cliEnt:$("p_cliEnt").value.trim(), cliRep:$("p_cliRep").value.trim(), cliDir:$("p_cliDir").value.trim(),
+      artArt:$("p_artArt").value.trim(), cliMail:$("p_cliMail").value.trim(), cliDoc:$("p_cliDoc").value.trim(),
+      tipoProy:$("p_tipoProy").value, titulo:$("p_titulo").value.trim(), numCanciones:$("p_numCanciones").value,
+      fecha:$("p_fecha").value, services, serviceOther,
+      sampleMode,
+      sampleDescription:sampleActive?$("p_sampleDescription").value.trim():"",
+      sampleProvider:sampleActive?$("p_sampleProvider").value:"",
+      sampleClearance:sampleActive?$("p_sampleClearance").value:"",
+      sampleCosts:sampleActive?$("p_sampleCosts").value:"",
+      sampleImpact:sampleActive?$("p_sampleImpact").value:"",
+      sampleApproval:sampleActive?$("p_sampleApproval").checked:true,
+      aiMode,
+      aiDetails:aiActive?$("p_aiDetails").value.trim():"",
+      aiLabel:aiActive?$("p_aiLabel").value:"",
+      aiProviders:aiActive?$("p_aiProviders").value.trim():"",
+      aiUpload:aiActive?$("p_aiUpload").checked:false,
+      aiReplica:aiActive?$("p_aiReplica").checked:false,
+      aiReplicaDetails:aiActive&&$("p_aiReplica").checked?$("p_aiReplicaDetails").value.trim():"",
+      aiTraining:aiActive?$("p_aiTraining").checked:false,
+      aiTrainingDetails:aiActive&&$("p_aiTraining").checked?$("p_aiTrainingDetails").value.trim():"",
+      fee:$("p_fee").value, moneda:$("p_moneda").value, pago:$("p_pago").value,
+      puntos:$("p_puntos").value, bruto:$("p_bruto").checked, entrega:$("p_entrega").value,
+      revisiones:$("p_revisiones").value, aceptacion:$("p_aceptacion").value,
+      split:$("p_split").value, credito:$("p_credito").value.trim(),
+      sxEnabled,
+      sxArtistName:sxEnabled?$("p_sxArtistName").value.trim():"", sxPerformerLegal:sxEnabled?$("p_sxPerformerLegal").value.trim():"",
+      sxPayeeName:sxEnabled?$("p_sxPayeeName").value.trim():"", sxRole:sxEnabled?$("p_sxRole").value:"",
+      sxPayeeCompany:sxEnabled?$("p_sxPayeeCompany").checked:false, sxCompanySoleOwned:sxEnabled?$("p_sxCompanySoleOwned").checked:false,
+      sxPayeeId:sxEnabled?$("p_sxPayeeId").value.trim():"", sxPayeeAddress:sxEnabled?$("p_sxPayeeAddress").value.trim():"",
+      sxPayeePhone:sxEnabled?$("p_sxPayeePhone").value.trim():"", sxPayeeEmail:sxEnabled?$("p_sxPayeeEmail").value.trim():"",
+      sxPctMode:sxEnabled?$("p_sxPctMode").value:"", sxPct:sxEnabled?$("p_sxPct").value:"",
+      sxEffective:sxEnabled?$("p_sxEffective").value:"", sxDate:sxEnabled?$("p_sxDate").value:"",
+      sxSignMethod:sxEnabled?$("p_sxSignMethod").value:"", sxTaxStatus:sxEnabled?$("p_sxTaxStatus").value:"",
+      sxRoute:sxEnabled?$("p_sxRoute").value:"", sxAmpAck:sxEnabled?$("p_sxAmpAck").checked:false, sxTracks,
+      leyPais, leyRegion, leyCiudad,
+      ley:placeText("",leyRegion,leyPais), jur:placeText(leyCiudad,leyRegion,leyPais),
+      notas:$("p_notas").value.trim()
+    };
+  }
+  if(t==="swap") return {
+    idioma:$("f_idioma").value,
+    p1Legal:$("w_p1Legal").value.trim(), p1Art:$("w_p1Art").value.trim(), p1Ent:$("w_p1Ent").value.trim(), p1Mail:$("w_p1Mail").value.trim(),
+    p2Legal:$("w_p2Legal").value.trim(), p2Art:$("w_p2Art").value.trim(), p2Ent:$("w_p2Ent").value.trim(), p2Mail:$("w_p2Mail").value.trim(),
+    fecha:$("w_fecha").value, lugar:$("w_lugar").value.trim(),
+    tituloA:$("w_tituloA").value.trim(),
+    feeA: $("w_feeCheck").checked ? ($("w_feeA").value||"") : "",
+    entregaA:$("w_entregaA").value,
+    puntosA: $("w_puntosCheck").checked ? ($("w_puntosA").value||"0") : "",
+    autorA: $("w_autorA").checked,
+    tituloB:$("w_tituloB").value.trim(), modoB:$("w_modoB").value, entregaB:$("w_entregaB").value,
+    vigencia:$("w_vigencia").value, autorB:$("w_autorB").checked, video:$("w_video").checked,
+    ley:$("w_ley").value.trim()||DEF_LEY, jur:$("w_jur").value.trim()||DEF_JUR,
+    notas:$("w_notas").value.trim()
+  };
+}
+
+function clearFieldError(el){
+  if(!el) return;
+  el.removeAttribute("aria-invalid");
+  const field=el.closest(".field");
+  if(field){ field.classList.remove("invalid"); field.querySelectorAll(".field-error").forEach(n=>n.remove()); }
+}
+function clearValidation(){
+  const summary=$("validationSummary");
+  if(summary){ summary.classList.remove("show"); summary.innerHTML=""; }
+  document.querySelectorAll('#formCard [aria-invalid="true"]').forEach(el=>el.removeAttribute("aria-invalid"));
+  document.querySelectorAll("#formCard .field.invalid,#formCard .autor-card.invalid").forEach(el=>el.classList.remove("invalid"));
+  document.querySelectorAll("#formCard .field-error").forEach(el=>el.remove());
+}
+function markFieldError(el, message="Campo obligatorio"){
+  if(!el) return;
+  el.setAttribute("aria-invalid","true");
+  const field=el.closest(".field");
+  if(field){
+    field.classList.add("invalid");
+    if(!field.querySelector(".field-error")) field.insertAdjacentHTML("beforeend",`<span class="field-error">${esc(message)}</span>`);
+  }
+}
+function validate(d){
+  const errors=[];
+  const add=(message,...elements)=>{ errors.push({message,elements:elements.filter(Boolean)}); };
+  const t=state.currentType;
+  if(t==="split"){
+    if(!d.titulo) add("Falta el título de la obra.",$("s_titulo"));
+    if(!d.fecha) add("Falta la fecha del acuerdo.",$("s_fecha"));
+    if(!d.ciudad) add("Falta la ciudad de firma.",$("s_ciudad"));
+    if(!d.pais) add("Falta el país de firma.",$("s_pais"));
+    const cards=[...$("autores").querySelectorAll(".autor-card")];
+    if(cards.length<2) add("Agrega al menos dos autores.");
+    cards.forEach((card,i)=>{
+      const name=card.querySelector(".a-nombre"), pct=card.querySelector(".a-pct");
+      if(!name.value.trim()) add(`Falta el nombre legal del Autor ${i+1}.`,name);
+      if(pct.value==="") add(`Falta el porcentaje del Autor ${i+1}.`,pct);
+    });
+    const total=cards.reduce((sum,card)=>sum+(parseFloat(card.querySelector(".a-pct").value)||0),0);
+    if(Math.abs(total-100)>0.01) add(`El split debe sumar 100% (actual: ${total.toFixed(2)}%).`,...cards.map(c=>c.querySelector(".a-pct")));
+  }
+  if(t==="producer"){
+    if(!d.prodLegal) add("Falta el nombre legal del productor.",$("p_prodLegal"));
+    if(!d.cliRep&&!d.cliEnt) add("Indica la entidad/disquera o la persona que contrata.",$("p_cliEnt"),$("p_cliRep"));
+    if(!d.titulo) add("Falta el título del proyecto.",$("p_titulo"));
+    if(!d.fecha) add("Falta la fecha del acuerdo.",$("p_fecha"));
+    if(d.fee==="") add("Falta el fee de producción. Usa 0 si el servicio no tiene fee.",$("p_fee"));
+    if(!d.leyPais) add("Falta el país de la ley aplicable.",$("p_leyPais"));
+    if($("p_serviceOtherCheck").checked&&!d.serviceOther) add("Describe los otros servicios seleccionados.",$("p_serviceOther"));
+    if(!d.sampleMode) add("Define expresamente si habrá samples, interpolaciones o material de terceros.",$("p_sampleMode"));
+    if(d.sampleMode==="yes"&&!d.sampleDescription) add("Identifica el sample, interpolación o material de terceros conocido.",$("p_sampleDescription"));
+    if(!d.aiMode) add("Define la política de uso de inteligencia artificial.",$("p_aiMode"));
+    if(["assistive","generative"].includes(d.aiMode)&&!d.aiDetails) add("Describe las herramientas de IA y el uso previsto.",$("p_aiDetails"));
+    if(d.aiUpload&&!d.aiProviders) add("Identifica los servicios autorizados para recibir material no publicado.",$("p_aiProviders"));
+    if(d.aiReplica&&!d.aiReplicaDetails) add("Describe la persona y el uso contemplado para la réplica digital.",$("p_aiReplicaDetails"));
+    if(d.aiTraining&&!d.aiTrainingDetails) add("Describe el modelo, los datos y la finalidad del entrenamiento contemplado.",$("p_aiTrainingDetails"));
+    if(d.revisiones===""||Number(d.revisiones)<0) add("Indica cero o más rondas de revisiones.",$("p_revisiones"));
+    if(!d.aceptacion||Number(d.aceptacion)<1) add("Indica el plazo de aceptación en días.",$("p_aceptacion"));
+    if(d.sxEnabled){
+      if(!d.sxArtistName) add("Indica el nombre del artista solista o grupo que instruye el LOD.",$("p_sxArtistName"));
+      const performers=d.sxPerformerLegal.split(/\n|;/).map(v=>v.trim()).filter(Boolean);
+      if(!performers.length) add("Indica el nombre legal de cada performer que deberá firmar el LOD.",$("p_sxPerformerLegal"));
+      if(performers.length>5) add("El formulario oficial permite un firmante principal y hasta cuatro firmantes adicionales; genera un paquete separado para los demás.",$("p_sxPerformerLegal"));
+      if(!d.sxPayeeName) add("Indica un único nombre de pago para el beneficiario creativo.",$("p_sxPayeeName"));
+      if(d.sxPayeeCompany&&!d.sxCompanySoleOwned) add("Confirma la titularidad exclusiva de la compañía beneficiaria.",$("p_sxCompanySoleOwned"));
+      if(!d.sxPayeeAddress) add("Indica la dirección del beneficiario para el LOD.",$("p_sxPayeeAddress"));
+      if(!d.sxPayeePhone) add("Indica el teléfono del beneficiario para el LOD.",$("p_sxPayeePhone"));
+      if(!d.sxPayeeEmail) add("Indica el email del beneficiario para el LOD.",$("p_sxPayeeEmail"));
+      const pct=Number(d.sxPct);
+      if(d.sxPctMode==="same"&&(!d.sxPct||pct<=0||pct>100)) add("Indica un porcentaje común de SoundExchange mayor que 0 y hasta 100.",$("p_sxPct"));
+      if(d.sxEffective==="date"&&!d.sxDate) add("Indica la fecha efectiva de la Letter of Direction.",$("p_sxDate"));
+      if(!d.sxTracks.length) add("Agrega al menos una grabación al Repertoire Chart.");
+      const cards=[...document.querySelectorAll("#p_sxTracks .sx-track-card")];
+      d.sxTracks.forEach((track,i)=>{
+        const card=cards[i];
+        if(!track.title) add(`Falta el título de la Grabación ${i+1}.`,card?.querySelector(".sx-track-title"));
+        if(d.sxPctMode==="track"){
+          const trackPct=Number(track.pct);
+          if(!track.pct||trackPct<=0||trackPct>100) add(`Indica un porcentaje válido para la Grabación ${i+1}.`,card?.querySelector(".sx-track-pct"));
+        }
+        if(d.sxEffective==="track"&&!track.effectiveDate) add(`Indica la fecha efectiva de la Grabación ${i+1}.`,card?.querySelector(".sx-track-date"));
+        const compactIsrc=track.isrc.replace(/[^A-Z0-9]/g,"");
+        if(track.isrc&&compactIsrc.length!==12) add(`El ISRC de la Grabación ${i+1} debe contener 12 caracteres.`,card?.querySelector(".sx-track-isrc"));
+      });
+      if(d.sxRoute==="pre95_default"&&!d.sxAmpAck) add("Confirma los requisitos legales de la ruta AMP Act antes de generar la certificación.",$("p_sxAmpAck"));
+    }
+  }
+  if(t==="swap"){
+    if(!d.p1Legal) add("Falta el nombre legal del Productor.",$("w_p1Legal"));
+    if(!d.p2Legal) add("Falta el nombre legal del Artista.",$("w_p2Legal"));
+    if(!d.tituloA) add("Falta el título de la Canción A.",$("w_tituloA"));
+    if(!d.tituloB) add("Falta el título de la Canción B.",$("w_tituloB"));
+  }
+  return errors;
+}
+function showValidation(errors){
+  clearValidation();
+  errors.forEach(err=>err.elements.forEach(el=>markFieldError(el,err.message)));
+  const summary=$("validationSummary");
+  summary.innerHTML=`<strong>Revisa ${errors.length} dato${errors.length===1?"":"s"} antes de generar:</strong><ul style="margin:6px 0 0 18px">${errors.map(e=>`<li>${esc(e.message)}</li>`).join("")}</ul>`;
+  summary.classList.add("show");
+  const first=errors.flatMap(e=>e.elements)[0];
+  (first||summary).scrollIntoView({behavior:"smooth",block:"center"});
+  if(first) first.focus({preventScroll:true});
+}
+
+document.addEventListener("input",e=>{ if(e.target?.closest?.("#formCard")) clearFieldError(e.target); });
+document.addEventListener("change",e=>{ if(e.target?.closest?.("#formCard")) clearFieldError(e.target); });
+
+/* ================= UTILIDADES DE PLANTILLA ================= */
+function letterhead(){
+  return "";
+}
+function sigGrid(pairs, lang){
+  const dateLbl = lang==="en" ? "Date" : "Fecha";
+  return `<div class="sig-grid">${pairs.map(p=>`<div class="sig"><div><strong>${esc(p.n)}</strong><br>${esc(p.r)}${p.doc?`<br>${lang==="en"?"ID/Passport":"Documento"}: ${esc(p.doc)}`:""}<br>${dateLbl}: _______________</div></div>`).join("")}</div>`;
+}
+function metaLine(id){ return `<p class="meta-line">${id} · ${new Date().toISOString().slice(0,10)}</p>`; }
+function notas(n, lang){ return n ? `<h2>${lang==="en"?"Additional Notes":"Notas adicionales"}</h2><p>${esc(n)}</p>` : ""; }
+function fmtMoney(v, cur){ return (cur||"USD")+" $"+(Number(v)||0).toLocaleString("en-US"); }
+
+/* ================= SPLIT — PLANTILLAS ================= */
+function splitTables(autores, lang){
+  const en = lang==="en";
+  const t1 = `<table><thead><tr>
+    <th>${en?"Writer (legal name)":"Autor (nombre legal)"}</th><th>PRO</th><th>${en?"PRO IPI #":"IPI PRO"}</th><th>${en?"Publisher":"Editora"}</th><th>${en?"Publisher IPI #":"IPI Editora"}</th><th>%</th>
+  </tr></thead><tbody>
+  ${autores.map(a=>`<tr><td>${esc(a.nombre)}</td><td>${esc(a.pro)||"—"}</td><td>${esc(a.ipiPro)||"—"}</td><td>${esc(a.editora)||"—"}</td><td>${esc(a.ipiEditora)||"—"}</td><td>${a.pct}%</td></tr>`).join("")}
+  </tbody></table>`;
+  const anyContact = autores.some(a=>a.email||a.tel);
+  const t2 = anyContact ? `<table><thead><tr><th>${en?"Writer":"Autor"}</th><th>Email</th><th>${en?"Phone":"Teléfono"}</th></tr></thead><tbody>
+  ${autores.map(a=>`<tr><td>${esc(a.nombre)}</td><td>${esc(a.email)||"—"}</td><td>${esc(a.tel)||"—"}</td></tr>`).join("")}
+  </tbody></table>` : "";
+  return t1 + t2;
+}
+function tplSplitES(d, id){
+  const signingPlace=placeText(d.ciudad,d.region,localizedCountry(d.pais,"es"))||d.lugar;
+  return `${letterhead()}
+  <h1>ACUERDO DE DIVISIÓN DE DERECHOS AUTORALES</h1>
+  <p class="subtitle">(Split Sheet)</p>
+  <p>En ${esc(signingPlace||"____________")}, a ${fechaLeg(d.fecha,"es")}, las personas identificadas a continuación (individualmente un "Autor" y conjuntamente los "Autores") celebran el presente acuerdo (el "Acuerdo") respecto de la obra musical titulada <strong>"${esc(d.titulo)}"</strong> (la "Obra").</p>
+  <h2>1. Reconocimiento de autoría</h2>
+  <p>Cada Autor declara y garantiza que su contribución a la composición musical y/o letra de la Obra es original, de su exclusiva creación, y que no infringe derechos de autor, derechos morales ni cualquier otro derecho de terceros. Cada Autor mantendrá indemne a los demás Autores frente a reclamaciones derivadas del incumplimiento de esta garantía.</p>
+  <h2>2. División de la titularidad</h2>
+  <p>Los Autores acuerdan de manera irrevocable que la titularidad de los derechos patrimoniales de autor sobre la Obra (composición y letra, en un cien por ciento (100%) considerado en conjunto) se divide de la siguiente manera:</p>
+  ${splitTables(d.autores,"es")}
+  <h2>3. Administración, registro y licencias</h2>
+  <p>Cada Autor podrá registrar su participación ante su sociedad de gestión colectiva (PRO) y/o editora indicada, y percibir directamente las regalías correspondientes a su porcentaje. Cualquier licencia exclusiva, sincronización, cesión o gravamen que afecte la Obra en su totalidad requerirá el consentimiento previo y por escrito de los Autores que en conjunto representen la mayoría de la titularidad, salvo pacto en contrario. Ningún Autor podrá otorgar licencias que excedan su propia participación.</p>
+  <h2>4. Créditos</h2>
+  <p>Los Autores serán acreditados como compositores de la Obra en todos los lanzamientos, plataformas digitales, metadatos, obras audiovisuales y registros donde sea práctica habitual de la industria incluir dicho crédito.</p>
+  <h2>5. Disposiciones generales</h2>
+  <p>Este Acuerdo constituye el entendimiento íntegro de los Autores sobre la división autoral de la Obra y solo podrá modificarse por escrito firmado por todos. Podrá firmarse en contrapartes y mediante firma electrónica, teniendo cada ejemplar el valor de un original. Si alguna disposición resultare inválida, las demás conservarán plena vigencia.</p>
+  ${notas(d.notas,"es")}
+  <h2>Firmas</h2>
+  <p>En señal de plena conformidad, los Autores firman:</p>
+  ${sigGrid(d.autores.map(a=>({n:a.nombre, r:"Autor / Compositor"})),"es")}
+  ${metaLine(id)}`;
+}
+function tplSplitEN(d, id){
+  const signingPlace=placeText(d.ciudad,d.region,localizedCountry(d.pais,"en"))||d.lugar;
+  return `${letterhead()}
+  <h1>SONGWRITER SPLIT AGREEMENT</h1>
+  <p class="subtitle">(Split Sheet)</p>
+  <p>In ${esc(signingPlace||"____________")}, as of ${fechaLeg(d.fecha,"en")}, the individuals identified below (each a "Writer" and collectively the "Writers") enter into this agreement (the "Agreement") with respect to the musical composition entitled <strong>"${esc(d.titulo)}"</strong> (the "Composition").</p>
+  <h2>1. Acknowledgment of Authorship</h2>
+  <p>Each Writer represents and warrants that their contribution to the music and/or lyrics of the Composition is original, solely created by them, and does not infringe upon any copyright, moral right, or any other right of any third party. Each Writer shall indemnify and hold the other Writers harmless from any claim arising out of a breach of this warranty.</p>
+  <h2>2. Ownership Split</h2>
+  <p>The Writers irrevocably agree that ownership of the copyright in the Composition (music and lyrics, one hundred percent (100%) in the aggregate) shall be divided as follows:</p>
+  ${splitTables(d.autores,"en")}
+  <h2>3. Administration, Registration and Licensing</h2>
+  <p>Each Writer may register their respective share with their performing rights organization (PRO) and/or designated publisher, and shall collect directly the royalties attributable to their share. Any exclusive license, synchronization, assignment, or encumbrance affecting the Composition as a whole shall require the prior written consent of Writers collectively holding a majority of the ownership, unless otherwise agreed. No Writer may grant rights in excess of their own share.</p>
+  <h2>4. Credit</h2>
+  <p>The Writers shall be credited as songwriters of the Composition on all releases, digital platforms, metadata, audiovisual works, and registrations where such credit is customary in the industry.</p>
+  <h2>5. General Provisions</h2>
+  <p>This Agreement constitutes the entire understanding of the Writers regarding the ownership split of the Composition and may only be amended in a writing signed by all Writers. It may be executed in counterparts and by electronic signature, each of which shall be deemed an original. If any provision is held invalid, the remaining provisions shall remain in full force and effect.</p>
+  ${notas(d.notas,"en")}
+  <h2>Signatures</h2>
+  <p>In witness whereof, the Writers execute this Agreement:</p>
+  ${sigGrid(d.autores.map(a=>({n:a.nombre, r:"Writer / Composer"})),"en")}
+  ${metaLine(id)}`;
+}
+
+/* ================= PRODUCER — PLANTILLAS ================= */
+function prodParty(d, lang){
+  const en = lang==="en";
+  let s = `${esc(d.prodLegal)}`;
+  if(d.prodDoc) s += en?`, ID/Passport No. ${esc(d.prodDoc)}`:`, identificado con documento/pasaporte No. ${esc(d.prodDoc)}`;
+  s += en?`, professionally known as "${esc(d.prodArt||d.prodLegal)}"`:`, conocido profesionalmente como "${esc(d.prodArt||d.prodLegal)}"`;
+  if(d.prodEnt) s += en?`, acting individually and/or through ${esc(d.prodEnt)}`:`, actuando en nombre propio y/o a través de ${esc(d.prodEnt)}`;
+  if(d.prodDir) s += en?`, domiciled in ${esc(d.prodDir)}`:`, con domicilio en ${esc(d.prodDir)}`;
+  if(d.prodMail) s += en?`, email ${esc(d.prodMail)}`:`, correo electrónico ${esc(d.prodMail)}`;
+  return s;
+}
+function cliParty(d, lang){
+  const en = lang==="en";
+  let s = "";
+  if(d.cliEnt){
+    s = `${esc(d.cliEnt)}`;
+    if(d.cliRep) s += en?`, duly represented by ${esc(d.cliRep)}${d.cliDoc?`, ID/Passport No. ${esc(d.cliDoc)}`:""}`:`, debidamente representada por ${esc(d.cliRep)}${d.cliDoc?`, identificado con documento No. ${esc(d.cliDoc)}`:""}`;
+  } else {
+    s = `${esc(d.cliRep)}${d.cliDoc?(en?`, ID/Passport No. ${esc(d.cliDoc)}`:`, identificado con documento No. ${esc(d.cliDoc)}`):""}`;
+  }
+  if(d.cliDir) s += en?`, with address at ${esc(d.cliDir)}`:`, con dirección en ${esc(d.cliDir)}`;
+  if(d.artArt) s += en?`, in connection with the recording artist professionally known as "${esc(d.artArt)}" (the "Artist")`:`, en relación con el artista conocido profesionalmente como "${esc(d.artArt)}" (el "Artista")`;
+  if(d.cliMail) s += en?`, email ${esc(d.cliMail)}`:`, correo electrónico ${esc(d.cliMail)}`;
+  return s;
+}
+function tplProducerES(d, id){
+  const fee = fmtMoney(d.fee, d.moneda);
+  const proyecto = `${esc(projectType(d.tipoProy||"Sencillo","es"))} titulado "${esc(d.titulo)}"` + (Number(d.numCanciones)>1?`, compuesto por ${esc(d.numCanciones)} grabaciones`:"");
+  const pagoTxt = d.pago==="entrega" ? "pagadero en su totalidad contra la entrega final de los Entregables"
+              : d.pago==="otro" ? "pagadero conforme a lo detallado en las Notas adicionales del presente Acuerdo"
+              : "pagadero en su totalidad a la firma del presente Acuerdo";
+  const credito = d.credito || `Produced by ${d.prodArt||d.prodLegal}`;
+  const scope = servicesText(d,"es");
+  const deliverables = deliverablesText(d,"es");
+  const lawPlace=placeText("",d.leyRegion,localizedCountry(d.leyPais,"es"))||d.ley;
+  const courtPlace=placeText(d.leyCiudad,d.leyRegion,localizedCountry(d.leyPais,"es"))||d.jur;
+  const sec = n => n + (d.sxEnabled && n>=6 ? 1 : 0);
+  return `${letterhead()}
+  <h1>ACUERDO DE SERVICIOS DE PRODUCCIÓN MUSICAL</h1>
+  <p class="subtitle">(Producer Agreement)</p>
+  <p>El presente acuerdo de servicios de producción musical (el "Acuerdo") se celebra a ${fechaLeg(d.fecha,"es")}, entre:</p>
+  <p><strong>(i)</strong> ${prodParty(d,"es")} (el "Productor"); y</p>
+  <p><strong>(ii)</strong> ${cliParty(d,"es")} (el "Cliente").</p>
+  <p>El Productor y el Cliente serán referidos individualmente como una "Parte" y conjuntamente como las "Partes".</p>
+
+  <h2>1. Definiciones</h2>
+  <p><strong>"Proyecto"</strong> significa el ${proyecto}. <strong>"Grabaciones"</strong> significa las grabaciones fonográficas (masters) producidas por el Productor en el marco del Proyecto. <strong>"Composiciones"</strong> significa las obras musicales (música y letra) incorporadas en las Grabaciones. <strong>"Entregables"</strong> significa ${esc(deliverables)}, en los formatos técnicos que las Partes acuerden por escrito. <strong>"Ingresos Brutos"</strong> significa la totalidad de los ingresos efectivamente generados por la explotación de las Grabaciones en cualquier medio, formato y territorio, sin deducción alguna. <strong>"Ingresos Netos"</strong> significa los Ingresos Brutos menos únicamente las comisiones de distribución de terceros efectivamente pagadas.</p>
+
+  <h2>2. Servicios</h2>
+  <p>El Cliente contrata al Productor, y el Productor acepta, para prestar servicios profesionales para el Proyecto${scope?`, específicamente: <strong>${esc(scope)}</strong>`:", según el alcance que las Partes confirmen por escrito"}. Cualquier servicio no seleccionado o no descrito expresamente quedará fuera del alcance y requerirá acuerdo y cotización adicionales. El Productor prestará los servicios con el estándar de calidad y diligencia propio de un productor profesional de primer nivel de la industria musical.</p>
+
+  <h2>3. Entrega y revisiones</h2>
+  <p>El Productor entregará los Entregables dentro de los ${esc(d.entrega||"30")} días calendario siguientes ${d.pago==="firma"?"a la firma del presente Acuerdo y la recepción del pago":"al inicio de los servicios"}, plazo que podrá extenderse por demoras de aprobación, entrega de materiales, fuerza mayor o acuerdo escrito. El Cliente tendrá derecho a hasta <strong>${esc(d.revisiones??"2")}</strong> ronda(s) razonable(s) de revisiones consolidadas dentro del alcance pactado. Deberá aceptar cada entrega o enviar observaciones específicas dentro de los <strong>${esc(d.aceptacion||"7")}</strong> días calendario siguientes; vencido ese plazo sin observaciones, la entrega se considerará técnicamente aceptada, sin perjuicio de defectos ocultos. Cambios de dirección creativa, materiales tardíos o trabajo fuera de alcance requerirán nueva cotización y ajuste del calendario.</p>
+
+  <h2>4. Compensación</h2>
+  <p>Como contraprestación por los servicios, el Cliente pagará al Productor un fee de producción de <strong>${fee}</strong>, no reembolsable, ${pagoTxt}. La entrega de los archivos finales y la licencia de uso de las Grabaciones quedan expresamente condicionadas al pago total del fee. Los pagos vencidos causarán interés a la tasa máxima legal permitida.</p>
+
+  <h2>5. Regalías de master</h2>
+  ${d.puntos ? (d.bruto
+    ? `<p>Adicionalmente al fee, el Productor tendrá derecho a percibir, a perpetuidad, una participación equivalente al <strong>${esc(d.puntos)}%</strong> de los <strong>Ingresos Brutos</strong> generados por la explotación de las Grabaciones <strong>desde su lanzamiento comercial</strong> (los "Puntos de Master"). Las Partes acuerdan expresamente que los Puntos de Master se calcularán <strong>libres de deducciones</strong>: no se descontarán costos recuperables, inversiones de la disquera, gastos de grabación, marketing, promoción, videos, ni ningún otro concepto de recoupment.</p>`
+    : `<p>Adicionalmente al fee, el Productor tendrá derecho a percibir, a perpetuidad, una participación equivalente al <strong>${esc(d.puntos)}%</strong> de los <strong>Ingresos Netos</strong> generados por la explotación de las Grabaciones (los "Puntos de Master").</p>`)
+    + `<p>El Cliente rendirá cuentas al Productor de forma semestral, dentro de los cuarenta y cinco (45) días siguientes al cierre de cada semestre calendario, acompañando reportes razonables de ingresos, y pagará simultáneamente los montos causados. El Productor tendrá derecho, una vez por año calendario y con notificación escrita de treinta (30) días, a auditar por medio de un contador los libros del Cliente relacionados con las Grabaciones; si la auditoría revelare una diferencia a favor del Productor superior al cinco por ciento (5%), los costos razonables de la auditoría serán asumidos por el Cliente.</p>`
+    : `<p>Las Partes acuerdan que este Acuerdo no contempla participación del Productor en los ingresos derivados de la explotación de las Grabaciones, sin perjuicio de lo dispuesto en la cláusula ${sec(6)} respecto de los derechos autorales.</p>`}
+
+  ${soundExchangeClause(d,"es")}
+
+  <h2>${sec(6)}. Derechos autorales sobre las Composiciones</h2>
+  ${d.split
+    ? `<p>Las Partes reconocen y acuerdan expresamente que el Productor es coautor de las Composiciones del Proyecto con una participación autoral del <strong>${esc(d.split)}%</strong>, la cual será registrada ante las sociedades de gestión y editoras correspondientes y documentada en el split sheet respectivo. Esta participación es independiente y adicional al fee de producción y a los Puntos de Master, y no podrá ser reducida ni condicionada por el presente Acuerdo.</p>`
+    : `<p>Nada en este Acuerdo constituye cesión, renuncia o limitación de los derechos de autor que correspondan al Productor sobre las Composiciones. En caso de que el Productor haya participado o participe como autor o compositor de cualquiera de las Composiciones del Proyecto, las Partes suscribirán un acuerdo de división autoral (split sheet) por separado que documentará los porcentajes correspondientes, los cuales serán registrados ante las sociedades de gestión y editoras respectivas.</p>`}
+
+  <h2>${sec(7)}. Titularidad de las Grabaciones</h2>
+  <p>Sujeto al pago íntegro y oportuno del fee de producción y a los derechos expresamente reservados en este Acuerdo, el Cliente será titular de las Grabaciones (masters), quedando facultado para su explotación comercial en cualquier medio y territorio. En la medida en que algún derecho sobre las Grabaciones se radique inicialmente en el Productor, este lo cede al Cliente al producirse el pago total; cuando la ley no permita la cesión de un derecho moral, el Productor consiente los usos y modificaciones necesarios para explotar las Grabaciones, sin afectar su crédito ni sus derechos irrenunciables.</p>
+  <p>El Productor conserva: (i) sus derechos como autor/compositor conforme a la cláusula ${sec(6)}; (ii) los Puntos de Master conforme a la cláusula 5, cuando apliquen; (iii) sus herramientas, técnicas, conocimientos, presets, plantillas, software, sonidos y demás materiales creados o adquiridos fuera del Proyecto (los "Materiales Preexistentes"); y (iv) una licencia no exclusiva y gratuita para incluir las Grabaciones en su portafolio profesional y reel únicamente después de su primer lanzamiento comercial o con consentimiento previo del Cliente. Respecto de Materiales Preexistentes propios del Productor que queden inseparablemente incorporados en las Grabaciones, el Productor concede al Cliente una licencia perpetua, mundial, transferible con las Grabaciones y libre de regalías para explotarlos únicamente como parte de ellas, sin autorizar su distribución aislada ni su uso para entrenar IA. El Material de Terceros se regirá por la cláusula ${sec(9)}.</p>
+
+  <h2>${sec(8)}. Crédito</h2>
+  <p>El Cliente se obliga a incluir, y a hacer que sus distribuidores y licenciatarios incluyan, el crédito <strong>"${esc(credito)}"</strong> en todos los lanzamientos de las Grabaciones, incluyendo metadatos, plataformas digitales de streaming y descarga, formatos físicos, videos musicales y materiales promocionales, conforme a la práctica habitual de la industria. La omisión del crédito deberá corregirse dentro de los quince (15) días siguientes a la notificación escrita del Productor.</p>
+
+  ${sampleClause(d,"es",sec(9))}
+
+  ${aiClause(d,"es",sec(10))}
+
+  <h2>${sec(11)}. Nombre e imagen</h2>
+  <p>Cada Parte autoriza a la otra el uso razonable de su nombre profesional, logotipo e imagen exclusivamente para la promoción del Proyecto y la acreditación de los servicios, sin que ello implique cesión de otros derechos.</p>
+
+  <h2>${sec(12)}. Declaraciones, personal y garantías</h2>
+  <p>Cada Parte declara y garantiza que: (i) tiene plena capacidad y facultades para celebrar este Acuerdo; (ii) su celebración no infringe acuerdos con terceros; (iii) los materiales, datos, instrucciones y herramientas que aporte o utilice están lícitamente autorizados y no infringen derechos de autor, marcas, privacidad, publicidad, voz, imagen ni otros derechos; y (iv) informará de inmediato cualquier reclamación o restricción conocida. La aceptación o explotación de una Grabación no subsana una declaración falsa ni traslada a la otra Parte la responsabilidad por materiales que no aportó.</p>
+  <p>Cada Parte será responsable de contratar y pagar al personal, músicos, vocalistas, ingenieros u otros colaboradores que ella incorpore, y de obtener antes del lanzamiento releases, autorizaciones de side-artist, cesiones, acuerdos work-made-for-hire y consentimientos sindicales o gremiales que resulten necesarios. Ninguna Parte podrá obligar a la otra frente a terceros ni incurrir gastos en su nombre sin aprobación previa y escrita.</p>
+
+  <h2>${sec(13)}. Indemnización</h2>
+  <p>Cada Parte indemnizará, defenderá y mantendrá indemne a la otra y a sus cesionarios frente a reclamaciones de terceros, daños, pérdidas, sentencias y gastos razonables (incluyendo honorarios de abogados) derivados de materiales, personal o instrucciones aportados por la Parte indemnizante, o de su incumplimiento de este Acuerdo. La Parte indemnizada notificará oportunamente la reclamación y permitirá a la indemnizante controlar la defensa con abogado competente; ningún acuerdo que admita responsabilidad, imponga obligaciones no monetarias o afecte derechos de la Parte indemnizada podrá celebrarse sin su consentimiento razonable.</p>
+
+  <h2>${sec(14)}. Confidencialidad y seguridad de activos</h2>
+  <p>Las Partes mantendrán confidenciales los términos económicos, grabaciones no publicadas, voces aisladas, stems, sesiones, contraseñas, datos y demás información no pública del Proyecto, salvo requerimiento legal, necesidad de entrega a asesores o proveedores autorizados sujetos a deberes equivalentes, o autorización escrita. Cada Parte aplicará medidas razonables de seguridad y notificará sin demora cualquier acceso o divulgación no autorizados. Ningún activo confidencial podrá usarse para entrenar IA, crear datasets o desarrollar otros proyectos.</p>
+
+  <h2>${sec(15)}. Relación entre las Partes y cesión</h2>
+  <p>El Productor actúa como contratista independiente; nada en este Acuerdo crea sociedad, empleo, agencia o joint venture. El Cliente podrá ceder este Acuerdo a un sello o distribuidor que asuma sus obligaciones, permaneciendo solidariamente responsable del pago de los Puntos de Master. El Productor no podrá ceder sus obligaciones de servicio sin consentimiento del Cliente, pero podrá ceder sus derechos de cobro.</p>
+
+  <h2>${sec(16)}. Notificaciones</h2>
+  <p>Las notificaciones bajo este Acuerdo se harán por escrito a las direcciones físicas o electrónicas indicadas en la comparecencia, según estén disponibles. Las enviadas por correo electrónico se entenderán recibidas al día hábil siguiente de su envío sin reporte de error.</p>
+
+  <h2>${sec(17)}. Terminación y disposiciones generales</h2>
+  <p>Una Parte podrá terminar este Acuerdo por incumplimiento material no subsanado dentro de los treinta (30) días siguientes a notificación escrita detallada, o de inmediato por uso no autorizado de samples, réplicas digitales, IA o activos confidenciales que no admita subsanación. La terminación no elimina obligaciones de pago ya causadas; el Cliente pagará el trabajo efectivamente realizado y gastos previamente aprobados, y no podrá explotar Entregables no pagados. Ninguna Parte responderá por retrasos causados por eventos fuera de su control razonable, siempre que notifique y reanude el cumplimiento diligentemente.</p>
+  <p>Este Acuerdo constituye el acuerdo íntegro entre las Partes sobre su objeto y sustituye entendimientos previos. Solo podrá modificarse por escrito firmado por ambas Partes. Podrá firmarse en contrapartes y mediante firma electrónica, con pleno valor de original. La invalidez de una cláusula no afecta las demás; la falta de ejercicio de un derecho no constituye renuncia. El Cliente efectuará únicamente las retenciones fiscales exigidas por ley y entregará comprobantes razonables. Las cláusulas 5, ${d.sxEnabled?"6, ":""}${sec(6)}, ${sec(8)}, ${sec(9)}, ${sec(10)}, ${sec(12)}, ${sec(13)} y ${sec(14)} sobrevivirán a la terminación.</p>
+
+  <h2>${sec(18)}. Ley aplicable y jurisdicción</h2>
+  <p>Este Acuerdo se rige por las leyes vigentes en ${esc(lawPlace)}. Cualquier controversia derivada del mismo se someterá a los tribunales competentes ubicados en ${esc(courtPlace)}, sin perjuicio de que las Partes procuren primero una solución directa y de buena fe.</p>
+  ${notas(d.notas,"es")}
+  <h2>Firmas</h2>
+  <p>En señal de conformidad, las Partes suscriben este Acuerdo en la fecha indicada:</p>
+  ${sigGrid([
+    {n:`${d.prodLegal}${d.prodArt?` (${d.prodArt})`:""}`, r:"El Productor"+(d.prodEnt?` · ${d.prodEnt}`:""), doc:d.prodDoc},
+    {n: d.cliEnt ? `${d.cliEnt}` : `${d.cliRep}`, r: d.cliEnt ? `El Cliente · Rep.: ${d.cliRep||"____________"}` : "El Cliente", doc:d.cliDoc}
+  ],"es")}
+  ${metaLine(id)}`;
+}
+function tplProducerEN(d, id){
+  const fee = fmtMoney(d.fee, d.moneda);
+  const proyecto = `${esc(projectType(d.tipoProy||"Sencillo","en"))} entitled "${esc(d.titulo)}"` + (Number(d.numCanciones)>1?`, comprising ${esc(d.numCanciones)} recordings`:"");
+  const pagoTxt = d.pago==="entrega" ? "payable in full upon final delivery of the Deliverables"
+              : d.pago==="otro" ? "payable as set forth in the Additional Notes to this Agreement"
+              : "payable in full upon execution of this Agreement";
+  const credito = d.credito || `Produced by ${d.prodArt||d.prodLegal}`;
+  const scope = servicesText(d,"en");
+  const deliverables = deliverablesText(d,"en");
+  const lawPlace=placeText("",d.leyRegion,localizedCountry(d.leyPais,"en"))||d.ley;
+  const courtPlace=placeText(d.leyCiudad,d.leyRegion,localizedCountry(d.leyPais,"en"))||d.jur;
+  const sec = n => n + (d.sxEnabled && n>=6 ? 1 : 0);
+  return `${letterhead()}
+  <h1>MUSIC PRODUCTION SERVICES AGREEMENT</h1>
+  <p class="subtitle">(Producer Agreement)</p>
+  <p>This music production services agreement (this "Agreement") is entered into as of ${fechaLeg(d.fecha,"en")}, by and between:</p>
+  <p><strong>(i)</strong> ${prodParty(d,"en")} (the "Producer"); and</p>
+  <p><strong>(ii)</strong> ${cliParty(d,"en")} (the "Client").</p>
+  <p>The Producer and the Client are referred to individually as a "Party" and collectively as the "Parties".</p>
+
+  <h2>1. Definitions</h2>
+  <p><strong>"Project"</strong> means the ${proyecto}. <strong>"Recordings"</strong> means the sound recordings (masters) produced by the Producer for the Project. <strong>"Compositions"</strong> means the musical works (music and lyrics) embodied in the Recordings. <strong>"Deliverables"</strong> means ${esc(deliverables)}, in the technical formats agreed by the Parties in writing. <strong>"Gross Receipts"</strong> means all revenue actually generated from the exploitation of the Recordings in any media, format, and territory, without any deduction whatsoever. <strong>"Net Receipts"</strong> means Gross Receipts less only third-party distribution fees actually paid.</p>
+
+  <h2>2. Services</h2>
+  <p>The Client hereby engages the Producer, and the Producer accepts such engagement, to render professional services for the Project${scope?`, specifically: <strong>${esc(scope)}</strong>`:", within the scope the Parties confirm in writing"}. Any service not selected or expressly described is outside the scope and shall require a separate agreement and quote. The Producer shall render the services in accordance with the standard of quality and diligence of a first-class professional producer in the music industry.</p>
+
+  <h2>3. Delivery and Revisions</h2>
+  <p>The Producer shall deliver the Deliverables within ${esc(d.entrega||"30")} calendar days following ${d.pago==="firma"?"execution of this Agreement and receipt of payment":"commencement of the services"}, which period may be extended by approval delays, delayed materials, force majeure, or written agreement. The Client shall be entitled to up to <strong>${esc(d.revisiones??"2")}</strong> reasonable round(s) of consolidated revisions within the agreed scope. The Client shall accept each delivery or submit specific comments within <strong>${esc(d.aceptacion||"7")}</strong> calendar days after receipt; if no comments are submitted within that period, the delivery shall be deemed technically accepted, without prejudice to latent defects. Changes in creative direction, late-supplied materials, or out-of-scope work shall require a new quote and schedule adjustment.</p>
+
+  <h2>4. Compensation</h2>
+  <p>In consideration of the services, the Client shall pay the Producer a non-refundable production fee of <strong>${fee}</strong>, ${pagoTxt}. Delivery of final files and the license to use the Recordings are expressly conditioned upon payment in full of the fee. Overdue amounts shall bear interest at the maximum rate permitted by law.</p>
+
+  <h2>5. Master Royalties</h2>
+  ${d.puntos ? (d.bruto
+    ? `<p>In addition to the fee, the Producer shall be entitled to receive, in perpetuity, a royalty equal to <strong>${esc(d.puntos)}%</strong> of the <strong>Gross Receipts</strong> generated from the exploitation of the Recordings <strong>from and after their commercial release</strong> (the "Master Points"). The Parties expressly agree that the Master Points shall be computed <strong>free of deductions</strong>: no recoupable costs, label investments, recording costs, marketing, promotion, video, or any other recoupment items shall be deducted.</p>`
+    : `<p>In addition to the fee, the Producer shall be entitled to receive, in perpetuity, a royalty equal to <strong>${esc(d.puntos)}%</strong> of the <strong>Net Receipts</strong> generated from the exploitation of the Recordings (the "Master Points").</p>`)
+    + `<p>The Client shall account to the Producer semi-annually, within forty-five (45) days following the close of each calendar semester, together with reasonable revenue statements, and shall simultaneously pay all amounts accrued. The Producer shall have the right, once per calendar year and upon thirty (30) days' written notice, to audit through an accountant the Client's books relating to the Recordings; if the audit reveals an underpayment exceeding five percent (5%), the reasonable costs of the audit shall be borne by the Client.</p>`
+    : `<p>The Parties agree that this Agreement does not provide for any participation by the Producer in the revenue derived from the exploitation of the Recordings, without prejudice to Section ${sec(6)} regarding songwriting rights.</p>`}
+
+  ${soundExchangeClause(d,"en")}
+
+  <h2>${sec(6)}. Songwriting Rights in the Compositions</h2>
+  ${d.split
+    ? `<p>The Parties expressly acknowledge and agree that the Producer is a co-writer of the Compositions of the Project with a songwriter's share of <strong>${esc(d.split)}%</strong>, which shall be registered with the applicable performing rights organizations and publishers and documented in the corresponding split sheet. Such share is separate from and in addition to the production fee and the Master Points, and may not be reduced or conditioned by this Agreement.</p>`
+    : `<p>Nothing in this Agreement shall constitute an assignment, waiver, or limitation of any songwriting or publishing rights of the Producer in the Compositions. If the Producer has participated or participates as a writer or composer of any of the Compositions of the Project, the Parties shall execute a separate split sheet documenting the applicable percentages, which shall be registered with the corresponding performing rights organizations and publishers.</p>`}
+
+  <h2>${sec(7)}. Ownership of the Recordings</h2>
+  <p>Subject to full and timely payment of the production fee and the rights expressly reserved in this Agreement, the Client shall own the Recordings (masters) and may commercially exploit them in any media and territory. To the extent any right in the Recordings initially vests in the Producer, the Producer assigns it to the Client upon payment in full; where applicable law does not permit assignment of a moral right, the Producer consents to the uses and modifications reasonably necessary to exploit the Recordings, without affecting credit or any unwaivable right.</p>
+  <p>The Producer retains: (i) their songwriting rights pursuant to Section ${sec(6)}; (ii) the Master Points pursuant to Section 5, where applicable; (iii) their tools, techniques, know-how, presets, templates, software, sounds and other materials created or acquired outside the Project ("Producer Background Materials"); and (iv) a non-exclusive, royalty-free license to include the Recordings in their professional portfolio and reel only after first commercial release or with the Client's prior consent. For Producer-owned Background Materials inseparably incorporated into the Recordings, the Producer grants the Client a perpetual, worldwide, royalty-free license, transferable with the Recordings, to exploit them solely as embodied therein, excluding isolated distribution and AI training. Third-Party Material is governed by Section ${sec(9)}.</p>
+
+  <h2>${sec(8)}. Credit</h2>
+  <p>The Client shall include, and shall cause its distributors and licensees to include, the credit <strong>"${esc(credito)}"</strong> on all releases of the Recordings, including metadata, digital streaming and download platforms, physical formats, music videos, and promotional materials, in accordance with customary industry practice. Any credit omission shall be cured within fifteen (15) days following the Producer's written notice.</p>
+
+  ${sampleClause(d,"en",sec(9))}
+
+  ${aiClause(d,"en",sec(10))}
+
+  <h2>${sec(11)}. Name and Likeness</h2>
+  <p>Each Party authorizes the other to make reasonable use of its professional name, logo, and likeness solely for the promotion of the Project and the accreditation of the services, without implying the transfer of any other rights.</p>
+
+  <h2>${sec(12)}. Representations, Personnel and Warranties</h2>
+  <p>Each Party represents and warrants that: (i) it has full capacity and authority to enter into this Agreement; (ii) execution of this Agreement does not conflict with any third-party agreement; (iii) all materials, data, instructions and tools it supplies or uses are lawfully authorized and do not infringe copyright, trademark, privacy, publicity, voice, likeness or other rights; and (iv) it shall promptly disclose any known claim or restriction. Acceptance or exploitation of a Recording does not cure a false representation or shift responsibility for materials the other Party did not supply.</p>
+  <p>Each Party shall be responsible for engaging and paying the personnel, musicians, vocalists, engineers and other contributors it brings to the Project, and for obtaining before release all releases, side-artist authorizations, assignments, work-made-for-hire agreements, and union or guild consents that may be required. Neither Party may bind the other to a third party or incur expenses in the other's name without prior written approval.</p>
+
+  <h2>${sec(13)}. Indemnification</h2>
+  <p>Each Party shall indemnify, defend and hold harmless the other Party and its assignees from third-party claims, damages, losses, judgments and reasonable expenses (including attorneys' fees) arising from materials, personnel or instructions supplied by the indemnifying Party, or from its breach of this Agreement. The indemnified Party shall promptly notify the indemnifying Party and permit it to control the defense through competent counsel; no settlement admitting liability, imposing a non-monetary obligation, or affecting the indemnified Party's rights may be entered without its reasonable consent.</p>
+
+  <h2>${sec(14)}. Confidentiality and Asset Security</h2>
+  <p>The Parties shall keep confidential the economic terms, unreleased recordings, isolated vocals, stems, sessions, passwords, data and other non-public Project information, except as required by law, as needed for disclosure to authorized advisors or providers subject to equivalent duties, or as authorized in writing. Each Party shall apply reasonable security measures and promptly notify the other of unauthorized access or disclosure. No confidential asset may be used to train AI, create datasets, or develop other projects.</p>
+
+  <h2>${sec(15)}. Relationship of the Parties; Assignment</h2>
+  <p>The Producer acts as an independent contractor; nothing herein creates a partnership, employment, agency, or joint venture. The Client may assign this Agreement to a label or distributor that assumes its obligations, remaining jointly and severally liable for payment of the Master Points. The Producer may not assign its service obligations without the Client's consent, but may assign its right to receive payments.</p>
+
+  <h2>${sec(16)}. Notices</h2>
+  <p>Notices under this Agreement shall be given in writing to the physical or email addresses set forth in the preamble, as available. Email notices shall be deemed received on the next business day after transmission without an error report.</p>
+
+  <h2>${sec(17)}. Termination and General Provisions</h2>
+  <p>Either Party may terminate this Agreement for a material breach not cured within thirty (30) days after detailed written notice, or immediately for an unauthorized use of samples, digital replicas, AI or confidential assets that is not capable of cure. Termination shall not extinguish accrued payment obligations; the Client shall pay for work actually performed and previously approved expenses and may not exploit unpaid Deliverables. Neither Party shall be liable for delay caused by events beyond its reasonable control, provided that it gives notice and diligently resumes performance.</p>
+  <p>This Agreement constitutes the entire agreement between the Parties regarding its subject matter and supersedes all prior understandings. It may only be amended in a writing signed by both Parties. It may be executed in counterparts and by electronic signature, each with full force as an original. The invalidity of any provision shall not affect the remainder; failure to exercise a right is not a waiver. The Client shall make only tax withholdings required by law and provide reasonable evidence of them. Sections 5, ${d.sxEnabled?"6, ":""}${sec(6)}, ${sec(8)}, ${sec(9)}, ${sec(10)}, ${sec(12)}, ${sec(13)} and ${sec(14)} shall survive termination.</p>
+
+  <h2>${sec(18)}. Governing Law and Jurisdiction</h2>
+  <p>This Agreement shall be governed by the laws in force in ${esc(lawPlace)}. Any dispute arising hereunder shall be submitted to the competent courts located in ${esc(courtPlace)}, provided that the Parties shall first seek a direct, good-faith resolution.</p>
+  ${notas(d.notas,"en")}
+  <h2>Signatures</h2>
+  <p>In witness whereof, the Parties execute this Agreement as of the date first written above:</p>
+  ${sigGrid([
+    {n:`${d.prodLegal}${d.prodArt?` (${d.prodArt})`:""}`, r:"The Producer"+(d.prodEnt?` · ${d.prodEnt}`:""), doc:d.prodDoc},
+    {n: d.cliEnt ? `${d.cliEnt}` : `${d.cliRep}`, r: d.cliEnt ? `The Client · Rep.: ${d.cliRep||"____________"}` : "The Client", doc:d.cliDoc}
+  ],"en")}
+  ${metaLine(id)}`;
+}
+
+/* ================= SWAP — PLANTILLAS ================= */
+function tplSwapES(d, id){
+  const p1 = `${esc(d.p1Legal)}${d.p1Art?`, conocido profesionalmente como "${esc(d.p1Art)}"`:""}${d.p1Ent?`, actuando en nombre propio y/o a través de ${esc(d.p1Ent)}`:""}${d.p1Mail?`, correo electrónico ${esc(d.p1Mail)}`:""}`;
+  const p2 = `${esc(d.p2Legal)}${d.p2Art?`, conocido profesionalmente como "${esc(d.p2Art)}"`:""}${d.p2Ent?`, actuando en nombre propio y/o a través de ${esc(d.p2Ent)}`:""}${d.p2Mail?`, correo electrónico ${esc(d.p2Mail)}`:""}`;
+  const entregaB = d.modoB==="req"
+    ? `El Productor podrá requerir por escrito la grabación de la Canción B en el momento que estime oportuno${d.vigencia?`, dentro de un período de ${esc(d.vigencia)} año(s) contados desde la firma de este Acuerdo`:", sin límite de tiempo"} (la "Reserva del Swap"). Recibido el requerimiento, el Artista grabará y entregará su interpretación vocal con calidad profesional de estudio dentro de los ${esc(d.entregaB||"30")} días calendario siguientes, coordinando de buena fe fechas y logística con el Productor.`
+    : `El Artista grabará y entregará su interpretación vocal de la Canción B, con calidad profesional de estudio, dentro de los ${esc(d.entregaB||"30")} días calendario siguientes a la firma de este Acuerdo.`;
+  return `${letterhead()}
+  <h1>ACUERDO DE COLABORACIÓN E INTERCAMBIO ARTÍSTICO</h1>
+  <p class="subtitle">(Swap Agreement)</p>
+  <p>En ${esc(d.lugar||"____________")}, a ${fechaLeg(d.fecha,"es")}, celebran el presente acuerdo de colaboración recíproca (el "Acuerdo"):</p>
+  <p><strong>(i)</strong> ${p1} (el "Productor"); y</p>
+  <p><strong>(ii)</strong> ${p2} (el "Artista").</p>
+  <p>El Productor y el Artista serán referidos individualmente como una "Parte" y conjuntamente como las "Partes", respecto de dos grabaciones musicales: <strong>"${esc(d.tituloA)}"</strong> (la "Canción A") y <strong>"${esc(d.tituloB)}"</strong> (la "Canción B").</p>
+
+  <h2>1. Objeto</h2>
+  <p>Las Partes acuerdan un intercambio de servicios artísticos de valor equivalente: el Productor producirá la Canción A para el Artista, y el Artista grabará su interpretación vocal en la Canción B, la cual será lanzada por el Productor. ${d.feeA?"Adicionalmente, las Partes han pactado un fee de producción para la Canción A conforme a la cláusula 2.":"La contraprestación de cada Parte es el servicio prestado por la otra, por lo que no se causarán honorarios en dinero entre las Partes, salvo pacto expreso en contrario."}</p>
+
+  <h2>2. Canción A — Producción para el Artista</h2>
+  <p>El Productor producirá y entregará la producción completa de la Canción A, en los formatos habituales de la industria, dentro de los ${esc(d.entregaA||"30")} días calendario siguientes a la firma de este Acuerdo, con el estándar de calidad propio de un productor profesional.</p>
+  ${d.feeA
+    ? `<p>Las Partes han acordado que, además del intercambio, el Artista pagará al Productor un fee de producción de <strong>${fmtMoney(d.feeA,"USD")}</strong> por la Canción A, no reembolsable, pagadero a la firma de este Acuerdo. La entrega de archivos finales queda condicionada al pago total.</p>`
+    : `<p>En virtud del modelo de intercambio, <strong>no se causará fee de producción</strong> a cargo del Artista por la Canción A.</p>`}
+  ${d.puntosA
+    ? `<p>El Productor tendrá derecho a percibir, a perpetuidad, una participación del <strong>${esc(d.puntosA)}%</strong> de los ingresos netos que el Artista y/o su sello reciban por la explotación de la Canción A, con rendición de cuentas y pago semestral acompañado de reportes razonables de ingresos.</p>`
+    : `<p>Las Partes acuerdan que el Productor <strong>no</strong> tendrá participación en los ingresos derivados de la explotación del master de la Canción A.</p>`}
+  <p>El Artista se obliga a incluir, y a hacer que sus distribuidores incluyan, el crédito <strong>"Produced by ${esc(d.p1Art||d.p1Legal)}"</strong> en todos los lanzamientos, metadatos, plataformas y materiales promocionales de la Canción A.</p>
+  ${d.autorA
+    ? `<p>Las Partes reconocen que el Productor participa como <strong>coautor</strong> de la Canción A. El porcentaje autoral correspondiente se documentará en un acuerdo de división autoral (split sheet) separado, que las Partes se obligan a suscribir antes del lanzamiento de la Canción A.</p>`
+    : `<p>El Productor declara que no reclama participación autoral en la Canción A. En todo caso, la titularidad autoral de la Canción A se documentará entre sus autores en el split sheet correspondiente.</p>`}
+
+  <h2>3. Canción B — Interpretación para el Productor</h2>
+  <p>${entregaB}</p>
+  <p>La Canción B será lanzada por el Productor, directamente o a través del sello, distribuidor o entidad que este libremente designe, quien será el único titular de la grabación (master). El Artista <strong>no</strong> tendrá participación en los ingresos derivados de la explotación del master de la Canción B.</p>
+  ${d.autorB
+    ? `<p>Las Partes reconocen que el Artista participa como <strong>coautor</strong> de la Canción B. El porcentaje autoral correspondiente se documentará en un acuerdo de división autoral (split sheet) separado, que las Partes se obligan a suscribir antes del lanzamiento de la Canción B. Nada en este Acuerdo constituye renuncia a dichos derechos autorales.</p>`
+    : `<p>El Artista declara que no reclama participación autoral en la Canción B, sin perjuicio de que, si llegare a aportar creación autoral, las Partes lo documentarán en un split sheet separado.</p>`}
+
+  <h2>4. Autorización de lanzamiento (release)</h2>
+  <p>El Artista autoriza de manera irrevocable, a perpetuidad y para todo el mundo, al Productor y a quien este designe, a lanzar, reproducir, distribuir, comunicar públicamente, explotar comercialmente y promocionar la Canción B en cualquier plataforma, medio y formato, incluyendo el uso de su nombre artístico, voz e imagen en asociación con dicha grabación y su promoción. Si el sello, distribuidor o representante del Artista requiere una autorización adicional (featuring release o side-artist release), el Artista se obliga a gestionarla y obtenerla oportunamente, siendo esta una obligación esencial del presente Acuerdo.</p>
+
+  <h2>5. Videoclip y promoción</h2>
+  ${d.video
+    ? `<p>El Artista se compromete a estar disponible, en fechas razonablemente coordinadas entre las Partes, para la grabación del videoclip de la Canción B y para acciones promocionales razonables (contenido para redes sociales y apariciones), sin costo adicional para el Productor. Los gastos de producción del videoclip serán asumidos por el Productor. Las Partes coordinarán de buena fe la promoción cruzada de ambas canciones.</p>`
+    : `<p>Las Partes coordinarán de buena fe la participación del Artista en materiales promocionales de la Canción B y la promoción cruzada de ambas canciones.</p>`}
+
+  <h2>6. Declaraciones, garantías e indemnización</h2>
+  <p>Cada Parte declara y garantiza que tiene plena capacidad para celebrar este Acuerdo, que su celebración no infringe acuerdos con terceros (incluyendo contratos de exclusividad discográfica o editorial), y que sus aportes son originales o debidamente autorizados. Cada Parte indemnizará a la otra frente a reclamaciones derivadas del incumplimiento de estas garantías.</p>
+
+  <h2>7. Disposiciones generales</h2>
+  <p>Este Acuerdo constituye el entendimiento íntegro de las Partes sobre su objeto, solo podrá modificarse por escrito firmado por ambas, y podrá firmarse en contrapartes y mediante firma electrónica con pleno valor de original. La invalidez de una cláusula no afectará las demás. Las cláusulas 2, 3 y 4 sobrevivirán a la terminación del Acuerdo respecto de las grabaciones ya entregadas o lanzadas.</p>
+
+  <h2>8. Ley aplicable y jurisdicción</h2>
+  <p>Este Acuerdo se rige por las leyes del ${esc(d.ley)}. Cualquier controversia se someterá a los tribunales competentes del ${esc(d.jur)}, procurando las Partes primero una solución directa y de buena fe.</p>
+  ${notas(d.notas,"es")}
+  <h2>Firmas</h2>
+  ${sigGrid([
+    {n:`${d.p1Legal}${d.p1Art?` (${d.p1Art})`:""}`, r:"El Productor"+(d.p1Ent?` · ${d.p1Ent}`:"")},
+    {n:`${d.p2Legal}${d.p2Art?` (${d.p2Art})`:""}`, r:"El Artista"+(d.p2Ent?` · ${d.p2Ent}`:"")}
+  ],"es")}
+  ${metaLine(id)}`;
+}
+function tplSwapEN(d, id){
+  const p1 = `${esc(d.p1Legal)}${d.p1Art?`, professionally known as "${esc(d.p1Art)}"`:""}${d.p1Ent?`, acting individually and/or through ${esc(d.p1Ent)}`:""}${d.p1Mail?`, email ${esc(d.p1Mail)}`:""}`;
+  const p2 = `${esc(d.p2Legal)}${d.p2Art?`, professionally known as "${esc(d.p2Art)}"`:""}${d.p2Ent?`, acting individually and/or through ${esc(d.p2Ent)}`:""}${d.p2Mail?`, email ${esc(d.p2Mail)}`:""}`;
+  const entregaB = d.modoB==="req"
+    ? `The Producer may request in writing the recording of Song B at any time the Producer deems appropriate${d.vigencia?`, within a period of ${esc(d.vigencia)} year(s) from the execution of this Agreement`:", with no time limitation"} (the "Swap Reserve"). Upon receipt of such request, the Artist shall record and deliver their vocal performance with professional studio quality within ${esc(d.entregaB||"30")} calendar days, coordinating dates and logistics with the Producer in good faith.`
+    : `The Artist shall record and deliver their vocal performance for Song B, with professional studio quality, within ${esc(d.entregaB||"30")} calendar days following execution of this Agreement.`;
+  return `${letterhead()}
+  <h1>ARTIST COLLABORATION AND EXCHANGE AGREEMENT</h1>
+  <p class="subtitle">(Swap Agreement)</p>
+  <p>In ${esc(d.lugar||"____________")}, as of ${fechaLeg(d.fecha,"en")}, this reciprocal collaboration agreement (this "Agreement") is entered into by and between:</p>
+  <p><strong>(i)</strong> ${p1} (the "Producer"); and</p>
+  <p><strong>(ii)</strong> ${p2} (the "Artist").</p>
+  <p>The Producer and the Artist are referred to individually as a "Party" and collectively as the "Parties", with respect to two musical recordings: <strong>"${esc(d.tituloA)}"</strong> ("Song A") and <strong>"${esc(d.tituloB)}"</strong> ("Song B").</p>
+
+  <h2>1. Purpose</h2>
+  <p>The Parties agree to an exchange of artistic services of equivalent value: the Producer shall produce Song A for the Artist, and the Artist shall record their vocal performance on Song B, which shall be released by the Producer. ${d.feeA?"In addition, the Parties have agreed on a production fee for Song A as set forth in Section 2.":"Each Party's consideration is the service rendered by the other; accordingly, no monetary fees shall accrue between the Parties, except as expressly agreed otherwise."}</p>
+
+  <h2>2. Song A — Production for the Artist</h2>
+  <p>The Producer shall produce and deliver the complete production of Song A, in customary industry formats, within ${esc(d.entregaA||"30")} calendar days following execution of this Agreement, in accordance with the standard of quality of a professional producer.</p>
+  ${d.feeA
+    ? `<p>The Parties have agreed that, in addition to the exchange, the Artist shall pay the Producer a non-refundable production fee of <strong>${fmtMoney(d.feeA,"USD")}</strong> for Song A, payable upon execution of this Agreement. Delivery of final files is conditioned upon payment in full.</p>`
+    : `<p>Pursuant to the exchange model, <strong>no production fee</strong> shall accrue against the Artist for Song A.</p>`}
+  ${d.puntosA
+    ? `<p>The Producer shall be entitled to receive, in perpetuity, a royalty of <strong>${esc(d.puntosA)}%</strong> of the net receipts received by the Artist and/or their label from the exploitation of Song A, with semi-annual accounting and payment accompanied by reasonable revenue statements.</p>`
+    : `<p>The Parties agree that the Producer shall <strong>not</strong> participate in the revenue derived from the exploitation of the master of Song A.</p>`}
+  <p>The Artist shall include, and shall cause their distributors to include, the credit <strong>"Produced by ${esc(d.p1Art||d.p1Legal)}"</strong> on all releases, metadata, platforms, and promotional materials of Song A.</p>
+  ${d.autorA
+    ? `<p>The Parties acknowledge that the Producer participates as a <strong>co-writer</strong> of Song A. The applicable songwriter's share shall be documented in a separate split sheet, which the Parties undertake to execute prior to the release of Song A.</p>`
+    : `<p>The Producer declares that they claim no songwriter's share in Song A. In any event, the songwriting ownership of Song A shall be documented among its writers in the corresponding split sheet.</p>`}
+
+  <h2>3. Song B — Performance for the Producer</h2>
+  <p>${entregaB}</p>
+  <p>Song B shall be released by the Producer, directly or through the label, distributor, or entity the Producer freely designates, who shall be the sole owner of the recording (master). The Artist shall <strong>not</strong> participate in the revenue derived from the exploitation of the master of Song B.</p>
+  ${d.autorB
+    ? `<p>The Parties acknowledge that the Artist participates as a <strong>co-writer</strong> of Song B. The applicable songwriter's share shall be documented in a separate split sheet, which the Parties undertake to execute prior to the release of Song B. Nothing in this Agreement constitutes a waiver of such songwriting rights.</p>`
+    : `<p>The Artist declares that they claim no songwriter's share in Song B; provided that, if the Artist contributes authorship, the Parties shall document it in a separate split sheet.</p>`}
+
+  <h2>4. Release Authorization</h2>
+  <p>The Artist irrevocably authorizes, in perpetuity and throughout the world, the Producer and the Producer's designees to release, reproduce, distribute, publicly communicate, commercially exploit, and promote Song B on any platform, media, and format, including the use of the Artist's professional name, voice, and likeness in association with such recording and its promotion. If the Artist's label, distributor, or representative requires an additional authorization (featuring release or side-artist release), the Artist undertakes to procure and obtain it in a timely manner, this being a material obligation of this Agreement.</p>
+
+  <h2>5. Music Video and Promotion</h2>
+  ${d.video
+    ? `<p>The Artist undertakes to be available, on dates reasonably coordinated between the Parties, for the filming of the music video for Song B and for reasonable promotional activities (social media content and appearances), at no additional cost to the Producer. The production costs of the music video shall be borne by the Producer. The Parties shall coordinate cross-promotion of both songs in good faith.</p>`
+    : `<p>The Parties shall coordinate in good faith the Artist's participation in promotional materials for Song B and the cross-promotion of both songs.</p>`}
+
+  <h2>6. Representations, Warranties and Indemnification</h2>
+  <p>Each Party represents and warrants that it has full capacity to enter into this Agreement, that its execution does not conflict with any third-party agreement (including exclusive recording or publishing agreements), and that its contributions are original or duly licensed. Each Party shall indemnify the other against claims arising out of a breach of these warranties.</p>
+
+  <h2>7. General Provisions</h2>
+  <p>This Agreement constitutes the entire understanding of the Parties regarding its subject matter, may only be amended in a writing signed by both, and may be executed in counterparts and by electronic signature, each with full force as an original. The invalidity of any provision shall not affect the remainder. Sections 2, 3, and 4 shall survive termination with respect to recordings already delivered or released.</p>
+
+  <h2>8. Governing Law and Jurisdiction</h2>
+  <p>This Agreement shall be governed by the laws of the ${esc(d.ley)}. Any dispute shall be submitted to the competent courts of ${esc(d.jur)}, provided that the Parties shall first seek a direct, good-faith resolution.</p>
+  ${notas(d.notas,"en")}
+  <h2>Signatures</h2>
+  ${sigGrid([
+    {n:`${d.p1Legal}${d.p1Art?` (${d.p1Art})`:""}`, r:"The Producer"+(d.p1Ent?` · ${d.p1Ent}`:"")},
+    {n:`${d.p2Legal}${d.p2Art?` (${d.p2Art})`:""}`, r:"The Artist"+(d.p2Ent?` · ${d.p2Ent}`:"")}
+  ],"en")}
+  ${metaLine(id)}`;
+}
+
+/* ================= PREVIEW / GUARDAR / PDF ================= */
+function buildHTML(type, d, id){
+  const en = d.idioma==="en";
+  if(type==="split") return en ? tplSplitEN(d,id) : tplSplitES(d,id);
+  if(type==="producer") return en ? tplProducerEN(d,id) : tplProducerES(d,id);
+  return en ? tplSwapEN(d,id) : tplSwapES(d,id);
+}
+function generatePreview(){
+  const d = readForm();
+  const errors = validate(d);
+  if(errors.length){ showValidation(errors); toast("Hay campos obligatorios por completar."); return; }
+  clearValidation();
+  state.formData = d;
+  const id = state.editingId || uid();
+  state._pendingId = id;
+  $("paper").innerHTML = buildHTML(state.currentType, d, id);
+  updateExportButton();
+  showView("preview");
+}
+function backToForm(){ startContract(state.currentType, {id:state.editingId, datos:state.formData}); }
+
+function contractTitle(t,d){
+  if(t==="split") return d.titulo || "Sin título";
+  if(t==="producer") return `${d.titulo||"Sin título"} · ${d.artArt||d.cliEnt||d.cliRep||""}`;
+  return `${d.tituloA||"?"} ⇄ ${d.tituloB||"?"} · ${d.p2Art||d.p2Legal||""}`;
+}
+
+async function saveContract(estado){
+  const id = state._pendingId || state.editingId || uid();
+  const rec = {
+    id, tipo: state.currentType,
+    titulo: contractTitle(state.currentType, state.formData),
+    estado, datos: state.formData,
+    html: $("paper").innerHTML,
+    creado: null, modificado: new Date().toISOString()
+  };
+  const idx = state.contratos.findIndex(c=>c.id===id);
+  if(idx>=0){ rec.creado = state.contratos[idx].creado; state.contratos[idx]=rec; }
+  else { rec.creado = rec.modificado; state.contratos.unshift(rec); }
+  state.editingId = id;
+  if(state.currentType==="split") updateDirectoryFrom(state.formData.autores);
+  saveLocal();
+  toast("Contrato guardado ("+estado+").");
+  await pushToGitHub();
+  renderList();
+}
+
+function exportPDF(){
+  $("printArea").innerHTML = `<div class="paper">${$("paper").innerHTML}</div>`;
+  window.print();
+}
+function updateExportButton(){
+  const btn=$("exportBtn"), status=$("exportStatus"); if(!btn) return;
+  const bundle=state.currentType==="producer"&&state.formData?.sxEnabled;
+  btn.textContent=bundle?"Exportar contrato + paquete SoundExchange (.zip)":"Exportar PDF";
+  if(status) status.textContent=bundle?"Incluye LOD y Repertoire Chart oficiales completados.":"";
+}
+function safeFilename(value,fallback="documento"){
+  return String(value||fallback).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9._-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,90)||fallback;
+}
+function base64Bytes(value){
+  const raw=atob(value), bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
+function downloadBlob(blob,filename){
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function usDate(value){
+  if(!value) return ""; const [y,m,d]=value.split("-"); return `${m}/${d}/${y}`;
+}
+function contractTextRuns(element,bold=false,italic=false,runs=[]){
+  element.childNodes.forEach(node=>{
+    if(node.nodeType===Node.TEXT_NODE){
+      const value=node.textContent.replace(/\s+/g," ");
+      if(value) runs.push({text:value,bold,italic});
+      return;
+    }
+    if(node.nodeType!==Node.ELEMENT_NODE) return;
+    const tag=node.tagName;
+    if(tag==="BR"){ runs.push({break:true}); return; }
+    contractTextRuns(node,bold||tag==="STRONG"||tag==="B",italic||tag==="EM"||tag==="I",runs);
+  });
+  return runs;
+}
+function contractRunFont(fonts,word){
+  if(word.bold&&word.italic) return fonts.boldItalic;
+  if(word.bold) return fonts.bold;
+  if(word.italic) return fonts.italic;
+  return fonts.regular;
+}
+function contractWrappedLines(runs,fonts,size,maxWidth){
+  const words=[]; let pendingSpace=false;
+  runs.forEach(run=>{
+    if(run.break){ words.push({break:true}); pendingSpace=false; return; }
+    run.text.split(/(\s+)/).filter(Boolean).forEach(part=>{
+      if(/^\s+$/.test(part)){ pendingSpace=true; return; }
+      words.push({text:part,bold:run.bold,italic:run.italic,spaceBefore:words.length>0&&pendingSpace});
+      pendingSpace=false;
+    });
+  });
+  const lines=[]; let line=[], width=0; const space=fonts.regular.widthOfTextAtSize(" ",size);
+  words.forEach(word=>{
+    if(word.break){ if(line.length) lines.push(line); line=[]; width=0; return; }
+    const wordWidth=contractRunFont(fonts,word).widthOfTextAtSize(word.text,size);
+    const nextWidth=width+(line.length&&word.spaceBefore?space:0)+wordWidth;
+    if(line.length&&word.spaceBefore&&nextWidth>maxWidth){ lines.push(line); line=[{...word,spaceBefore:false}]; width=wordWidth; }
+    else { line.push(word); width=nextWidth; }
+  });
+  if(line.length) lines.push(line);
+  return lines;
+}
+function contractLineWidth(line,fonts,size,space){
+  return line.reduce((sum,word,i)=>sum+contractRunFont(fonts,word).widthOfTextAtSize(word.text,size)+(i&&word.spaceBefore?space:0),0);
+}
+async function contractPdfBlob(){
+  if(!window.PDFLib) throw new Error("No se cargó el generador del PDF del contrato.");
+  const doc=await PDFLib.PDFDocument.create();
+  const fonts={
+    regular:await doc.embedFont(PDFLib.StandardFonts.TimesRoman),
+    bold:await doc.embedFont(PDFLib.StandardFonts.TimesRomanBold),
+    italic:await doc.embedFont(PDFLib.StandardFonts.TimesRomanItalic),
+    boldItalic:await doc.embedFont(PDFLib.StandardFonts.TimesRomanBoldItalic)
+  };
+  const pageWidth=612,pageHeight=792,left=58,right=58,top=56,bottom=52,maxWidth=pageWidth-left-right;
+  let page,y;
+  const newPage=()=>{ page=doc.addPage([pageWidth,pageHeight]); y=pageHeight-top; return page; };
+  const ensureSpace=needed=>{ if(y-needed<bottom) newPage(); };
+  const drawWrapped=(lines,{size=10.8,lineHeight=15.8,center=false,justify=false,color=PDFLib.rgb(0.05,0.05,0.05)}={})=>{
+    lines.forEach((line,index)=>{
+      ensureSpace(lineHeight);
+      const naturalSpace=fonts.regular.widthOfTextAtSize(" ",size);
+      const wordWidth=line.reduce((sum,word)=>sum+contractRunFont(fonts,word).widthOfTextAtSize(word.text,size),0);
+      const gapCount=line.reduce((sum,word,i)=>sum+(i&&word.spaceBefore?1:0),0);
+      const gap=justify&&index<lines.length-1&&gapCount?(maxWidth-wordWidth)/gapCount:naturalSpace;
+      const total=wordWidth+gap*gapCount;
+      let x=center?left+(maxWidth-total)/2:left;
+      line.forEach((word,i)=>{
+        if(i&&word.spaceBefore) x+=gap;
+        const font=contractRunFont(fonts,word);
+        page.drawText(word.text,{x,y,size,font,color});
+        x+=font.widthOfTextAtSize(word.text,size);
+      });
+      y-=lineHeight;
+    });
+  };
+  const drawParagraph=element=>{
+    const lines=contractWrappedLines(contractTextRuns(element),fonts,10.8,maxWidth);
+    if(lines.length&&y-bottom<31.6) newPage();
+    drawWrapped(lines,{size:10.8,lineHeight:15.8,justify:true}); y-=8;
+  };
+  const drawHeading=element=>{
+    ensureSpace(48); if(y<pageHeight-top-2) y-=10;
+    const runs=[{text:element.textContent.trim().toUpperCase(),bold:true}];
+    drawWrapped(contractWrappedLines(runs,fonts,10.5,maxWidth),{size:10.5,lineHeight:14}); y-=5;
+  };
+  const drawSignatureGrid=element=>{
+    ensureSpace(116); y-=27;
+    const cells=[...element.querySelectorAll(".sig")],gap=36,colWidth=(maxWidth-gap)/2;
+    cells.slice(0,2).forEach((cell,index)=>{
+      const x=left+index*(colWidth+gap); page.drawLine({start:{x,y},end:{x:x+colWidth,y},thickness:.7,color:PDFLib.rgb(.08,.08,.08)});
+      const rows=[]; let current="";
+      const collect=node=>{
+        node.childNodes.forEach(child=>{
+          if(child.nodeType===Node.TEXT_NODE) current+=child.textContent;
+          else if(child.nodeType===Node.ELEMENT_NODE&&child.tagName==="BR"){ if(current.trim()) rows.push(current.trim()); current=""; }
+          else if(child.nodeType===Node.ELEMENT_NODE) collect(child);
+        });
+      };
+      collect(cell); if(current.trim()) rows.push(current.trim());
+      rows.slice(0,4).forEach((row,rowIndex)=>{
+        const font=rowIndex===0?fonts.bold:fonts.regular,size=rowIndex===0?9.5:8.7;
+        const fitted=pdfFitText(font,row,size,colWidth,6.8);
+        page.drawText(row,{x,y:y-14-rowIndex*12,size:fitted,font,color:PDFLib.rgb(.05,.05,.05)});
+      });
+    });
+    y-=93;
+  };
+  newPage();
+  [...$("paper").children].forEach(element=>{
+    if(element.matches("h1")){
+      const lines=contractWrappedLines([{text:element.textContent.trim(),bold:true}],fonts,15.5,maxWidth);
+      drawWrapped(lines,{size:15.5,lineHeight:20,center:true}); y-=2;
+    }else if(element.matches("p.subtitle")){
+      const lines=contractWrappedLines([{text:element.textContent.trim(),italic:true}],fonts,10.5,maxWidth);
+      drawWrapped(lines,{size:10.5,lineHeight:14,center:true}); y-=12;
+    }else if(element.matches("h2")) drawHeading(element);
+    else if(element.matches("p.meta-line")){
+      ensureSpace(20); const lines=contractWrappedLines([{text:element.textContent.trim()}],fonts,8,maxWidth);
+      drawWrapped(lines,{size:8,lineHeight:11,center:true,color:PDFLib.rgb(.38,.38,.38)});
+    }else if(element.matches("p")) drawParagraph(element);
+    else if(element.matches(".sig-grid")) drawSignatureGrid(element);
+  });
+  const pages=doc.getPages();
+  pages.forEach((pdfPage,index)=>{
+    const label=`${index+1} / ${pages.length}`,size=8,width=fonts.regular.widthOfTextAtSize(label,size);
+    pdfPage.drawText(label,{x:(pageWidth-width)/2,y:25,size,font:fonts.regular,color:PDFLib.rgb(.42,.42,.42)});
+  });
+  doc.setTitle(contractTitle(state.currentType,state.formData)); doc.setCreator("Contract Studio");
+  return new Blob([await doc.save()],{type:"application/pdf"});
+}
+function pdfFitText(font,text,size,maxWidth,min=5.5){
+  let current=size; while(current>min&&font.widthOfTextAtSize(text,current)>maxWidth) current-=0.25; return current;
+}
+function pdfDrawText(page,font,text,{x,y,maxWidth,size=9}){
+  const value=String(text||""); if(!value) return;
+  page.drawText(value,{x,y,size:pdfFitText(font,value,size,maxWidth),font,color:PDFLib.rgb(0.05,0.05,0.05),maxWidth});
+}
+function splitPdfLines(font,text,size,maxWidth,maxLines=2){
+  const words=String(text||"").split(/\s+/).filter(Boolean), lines=[]; let line="";
+  words.forEach(word=>{ const next=line?`${line} ${word}`:word; if(line&&font.widthOfTextAtSize(next,size)>maxWidth&&lines.length<maxLines-1){lines.push(line);line=word;}else line=next; });
+  if(line) lines.push(line); return lines.slice(0,maxLines);
+}
+function pdfMark(page,font,x,y){ page.drawText("X",{x,y,size:9,font,color:PDFLib.rgb(0.02,0.02,0.02)}); }
+async function completedLodPdf(d){
+  if(!window.PDFLib||!window.SOUNDEXCHANGE_TEMPLATES) throw new Error("No se cargaron las plantillas oficiales de SoundExchange.");
+  const doc=await PDFLib.PDFDocument.load(base64Bytes(SOUNDEXCHANGE_TEMPLATES.lodAgreement));
+  const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica), pages=doc.getPages(), p1=pages[0];
+  const performers=d.sxPerformerLegal.split(/\n|;/).map(v=>v.trim()).filter(Boolean);
+  pdfDrawText(p1,font,d.sxArtistName,{x:276,y:490,maxWidth:260,size:8.5});
+  pdfDrawText(p1,font,performers.join("; "),{x:246,y:469,maxWidth:300,size:8.5});
+  pdfDrawText(p1,font,d.sxPayeeName,{x:73,y:434,maxWidth:295,size:8.5});
+  if(d.sxPayeeCompany) pdfMark(p1,font,218,421);
+  pdfDrawText(p1,font,d.sxPayeeId,{x:154,y:386,maxWidth:120,size:8.5});
+  const addressLines=splitPdfLines(font,d.sxPayeeAddress,8.25,470,2);
+  if(addressLines[0]) pdfDrawText(p1,font,addressLines[0],{x:224,y:363,maxWidth:315,size:8.25});
+  if(addressLines[1]) pdfDrawText(p1,font,addressLines[1],{x:73,y:342,maxWidth:470,size:8.25});
+  pdfDrawText(p1,font,d.sxPayeePhone,{x:183,y:319,maxWidth:350,size:8.5});
+  pdfDrawText(p1,font,d.sxPayeeEmail,{x:135,y:298,maxWidth:410,size:8.5});
+  if(d.sxEffective==="date"){ pdfMark(p1,font,72,220); pdfDrawText(p1,font,usDate(d.sxDate),{x:282,y:221,maxWidth:160,size:8.5}); }
+  else if(d.sxEffective==="track") pdfMark(p1,font,72,190);
+  else pdfMark(p1,font,72,205);
+  if(d.sxPctMode==="track") pdfMark(p1,font,72,98);
+  else { pdfMark(p1,font,72,120); pdfDrawText(p1,font,d.sxPct,{x:84,y:119,maxWidth:80,size:8.5}); }
+
+  const p3=pages[2];
+  pdfDrawText(p3,font,performers[0],{x:220,y:308,maxWidth:320,size:9});
+  const p4=pages[3], signerY=[629,471,313,155];
+  performers.slice(1,5).forEach((name,i)=>pdfDrawText(p4,font,name,{x:220,y:signerY[i],maxWidth:320,size:9}));
+  doc.setTitle(`SoundExchange Letter of Direction - ${d.sxArtistName}`);
+  doc.setSubject("Completed for review and signature; signatures and signature dates remain blank.");
+  return new Blob([await doc.save()],{type:"application/pdf"});
+}
+async function completedAmpPdf(d){
+  const doc=await PDFLib.PDFDocument.load(base64Bytes(SOUNDEXCHANGE_TEMPLATES.ampCertification));
+  const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica), page=doc.getPages()[0];
+  pdfDrawText(page,font,d.prodLegal,{x:83,y:645,maxWidth:252,size:9});
+  pdfDrawText(page,font,d.prodLegal,{x:140,y:230,maxWidth:180,size:9});
+  doc.setTitle(`AMP Act Certification - ${d.prodLegal}`);
+  doc.setSubject("Completed for review, signature, dating and notarization.");
+  return new Blob([await doc.save()],{type:"application/pdf"});
+}
+function xmlEscape(value){ return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c])); }
+function setXlsxCell(xml,ref,value){
+  const pattern=new RegExp(`<c\\s+r="${ref}"([^>]*)\\/>|<c\\s+r="${ref}"([^>]*)>[\\s\\S]*?<\\/c>`);
+  return xml.replace(pattern,(match,a,b)=>{
+    const attrs=(a||b||"").replace(/\s+t="[^"]*"/g,"");
+    return `<c r="${ref}"${attrs} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
+  });
+}
+async function completedRepertoireXlsx(d){
+  if(!window.JSZip) throw new Error("No se cargó el generador de Excel.");
+  const zip=await JSZip.loadAsync(base64Bytes(SOUNDEXCHANGE_TEMPLATES.repertoireChart));
+  const path="xl/worksheets/sheet1.xml"; let xml=await zip.file(path).async("string");
+  xml=setXlsxCell(xml,"C8",d.sxArtistName); xml=setXlsxCell(xml,"C9",d.sxPayeeName);
+  d.sxTracks.slice(0,14).forEach((track,i)=>{
+    const row=14+i, pct=d.sxPctMode==="track"?track.pct:d.sxPct;
+    const effective=d.sxEffective==="track"?usDate(track.effectiveDate):"";
+    const values=[track.title,`${pct}%`,effective,track.version,track.isrc,track.release,track.label,usDate(track.releaseDate),track.otherArtists];
+    ["B","C","D","E","F","G","H","I","J"].forEach((col,j)=>{ xml=setXlsxCell(xml,`${col}${row}`,values[j]||""); });
+  });
+  zip.file(path,xml);
+  return new Blob([await zip.generateAsync({type:"uint8array",compression:"DEFLATE",compressionOptions:{level:6}})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function soundExchangeChecklist(d){
+  const tax={on_file:"No se añadió documento fiscal porque se indicó que ya está vigente en SoundExchange.",us_individual:"Adjuntar un W-9 vigente del beneficiario individual.",us_company:"Adjuntar un W-9 vigente de la compañía beneficiaria.",nonus_individual:"Adjuntar un W-8BEN vigente del beneficiario.",nonus_company:"Adjuntar un W-8BEN-E vigente de la compañía beneficiaria."}[d.sxTaxStatus]||"Verificar el documento fiscal aplicable.";
+  const route=d.sxRoute==="pre95_default"
+    ? "RUTA AMP DEFAULT ALLOCATION: no se obtiene firma del artista en el LOD. El productor debe firmar y fechar la certificación AMP, obtener una notarización válida y adjuntar copia del contrato que demuestra su participación."
+    : "RUTA LOD ESTÁNDAR: cada performer legal indicado debe firmar y fechar el LOD. Para un grupo, use la página de firmas adicionales.";
+  const signature=d.sxSignMethod==="electronic"?"FIRMA ELECTRÓNICA: adjuntar también el Certificate of Completion de DocuSign o documento equivalente que incluya el nombre y email no redactado del firmante.":"FIRMA MANUSCRITA: procurar que coincida con la firma registrada ante SoundExchange.";
+  return `PAQUETE SOUNDEXCHANGE - CHECKLIST DE FIRMA Y PRESENTACIÓN\n\nArtista / grupo: ${d.sxArtistName}\nBeneficiario: ${d.sxPayeeName} (${d.sxRole})\nGrabaciones incluidas: ${d.sxTracks.length}\n\n1. Revisar que los nombres, porcentajes, ISRC y fechas sean exactos.\n2. ${route}\n3. ${signature}\n4. ${tax}\n5. Presentar el LOD completo, el Repertoire Chart y los anexos aplicables mediante SoundExchange Direct o a accounts@soundexchange.com.\n6. Cada LOD identifica un solo beneficiario creativo. En una colaboración, si se pretende cobrar de la asignación de varios artistas destacados, obtener la firma de cada performer aplicable o de su LOD Signatory autorizado, ya sea en un LOD conjunto aceptable para SoundExchange o en LODs separados.\n7. Las firmas y fechas de firma se dejaron deliberadamente en blanco para evitar certificar una fecha que aún no ha ocurrido.\n\nRequisitos oficiales: https://www.soundexchange.com/what-we-do/for-artists-labels-and-producers/letters-of-direction/\n\nEste archivo es un checklist operativo y no sustituye las instrucciones vigentes de SoundExchange ni asesoría legal o fiscal.`;
+}
+async function exportSoundExchangePackage(){
+  const d=state.formData, title=safeFilename(d.titulo||"Producer_Agreement"), zip=new JSZip();
+  const [contract,lod,repertoire]=await Promise.all([contractPdfBlob(),completedLodPdf(d),completedRepertoireXlsx(d)]);
+  zip.file(`01_${title}_Producer_Agreement.pdf`,await contract.arrayBuffer());
+  zip.file(`02_${title}_SoundExchange_LOD_FIRMAR.pdf`,await lod.arrayBuffer());
+  zip.file(`03_${title}_SoundExchange_Repertoire_Chart.xlsx`,await repertoire.arrayBuffer());
+  if(d.sxRoute==="pre95_default"){
+    const amp=await completedAmpPdf(d); zip.file(`04_${title}_AMP_Act_Certification_FIRMAR_Y_NOTARIZAR.pdf`,await amp.arrayBuffer());
+  }
+  zip.file("LEEME_Checklist_SoundExchange.txt",soundExchangeChecklist(d));
+  const output=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
+  downloadBlob(output,`${title}_Contrato_y_SoundExchange.zip`);
+}
+async function exportDeliverables(){
+  if(!(state.currentType==="producer"&&state.formData?.sxEnabled)){ exportPDF(); return; }
+  const btn=$("exportBtn"), status=$("exportStatus"); btn.disabled=true; status.textContent="Preparando contrato, LOD y Repertoire Chart…";
+  try{ await exportSoundExchangePackage(); status.textContent="Paquete completo descargado."; toast("Paquete SoundExchange listo para revisar y firmar."); }
+  catch(error){ console.error(error); status.textContent="No se pudo generar el paquete."; toast(`Error al exportar: ${error.message}`); }
+  finally{ btn.disabled=false; }
+}
+
+/* ================= HISTORIAL ================= */
+function renderList(){
+  const wrap = $("contractList"); if(!wrap) return;
+  const q = ($("searchInput")?.value||"").toLowerCase();
+  const ft = $("filterTipo")?.value||"";
+  const fe = $("filterEstado")?.value||"";
+  const items = state.contratos.filter(c=>
+    (!ft || c.tipo===ft) && (!fe || c.estado===fe) &&
+    (!q || (c.titulo+" "+c.id+" "+JSON.stringify(c.datos)).toLowerCase().includes(q))
+  );
+  if(!items.length){ wrap.innerHTML = `<div class="empty">No hay contratos${q||ft||fe?" que coincidan con el filtro":""}. Crea el primero desde "Nuevo contrato".</div>`; return; }
+  wrap.innerHTML = items.map(c=>`
+    <div class="list-item">
+      <div>
+        <div class="t">${esc(c.titulo)}</div>
+        <div class="m">${c.id} · ${new Date(c.modificado).toLocaleDateString("es-CO")} · ${(c.datos?.idioma==="en")?"EN":"ES"}</div>
+        <div style="margin-top:7px">
+          <span class="badge tipo">${TIPO_NOMBRE[c.tipo]}</span>
+          <span class="badge st-${c.estado.toLowerCase()}">${c.estado}</span>
+        </div>
+      </div>
+      <div class="li-actions">
+        <button class="btn small" onclick="openContract('${c.id}')">Ver / PDF</button>
+        <button class="btn small" onclick="editContract('${c.id}')">Editar</button>
+        <button class="btn small" onclick="cycleEstado('${c.id}')">Estado</button>
+        <button class="btn small" onclick="duplicateContract('${c.id}')">Duplicar</button>
+        <button class="btn small danger" onclick="deleteContract('${c.id}')">Eliminar</button>
+      </div>
+    </div>`).join("");
+}
+function findC(id){ return state.contratos.find(c=>c.id===id); }
+function openContract(id){
+  const c = findC(id); if(!c) return;
+  state.currentType = c.tipo; state.editingId = id; state.formData = c.datos; state._pendingId = id;
+  $("paper").innerHTML = c.html;
+  updateExportButton();
+  showView("preview");
+}
+function editContract(id){ const c = findC(id); if(c) startContract(c.tipo, c); }
+async function cycleEstado(id){
+  const c = findC(id); if(!c) return;
+  const order = ["Borrador","Enviado","Firmado"];
+  c.estado = order[(order.indexOf(c.estado)+1)%order.length];
+  c.modificado = new Date().toISOString();
+  saveLocal(); renderList(); await pushToGitHub();
+}
+async function duplicateContract(id){
+  const c = findC(id); if(!c) return;
+  const copy = JSON.parse(JSON.stringify(c));
+  copy.id = uid(); copy.titulo = c.titulo + " (copia)"; copy.estado="Borrador";
+  copy.creado = copy.modificado = new Date().toISOString();
+  state.contratos.unshift(copy);
+  saveLocal(); renderList(); toast("Contrato duplicado."); await pushToGitHub();
+}
+async function deleteContract(id){
+  const c = findC(id); if(!c) return;
+  if(!confirm(`¿Eliminar "${c.titulo}"? Esta acción no se puede deshacer.`)) return;
+  state.contratos = state.contratos.filter(x=>x.id!==id);
+  saveLocal(); renderList(); toast("Contrato eliminado."); await pushToGitHub();
+}
+</script>
+</body>
+</html>
