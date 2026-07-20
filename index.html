@@ -148,19 +148,6 @@ p.view-sub{color:var(--muted);font-size:14px;margin-bottom:26px}
 
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--brass);color:var(--text);padding:11px 20px;border-radius:8px;font-size:14px;display:none;z-index:60;max-width:90vw}
 
-/* ---------- PRINT ---------- */
-#printArea{display:none}
-@media print{
-  body *{visibility:hidden}
-  body{background:#fff}
-  #printArea{display:block;visibility:visible;position:absolute;inset:0;width:100%}
-  #printArea *{visibility:visible}
-  #printArea .paper{background:#fff;color:#000;box-shadow:none;border-radius:0;max-height:none;overflow:visible;padding:0;font-family:Georgia,'Times New Roman',serif;font-size:11.5pt;line-height:1.6}
-  @page{size:letter;margin:2.2cm 2.4cm}
-  .paper .sig-grid{page-break-inside:avoid}
-  .paper table{page-break-inside:avoid}
-  .paper h2{page-break-after:avoid}
-}
 </style>
 </head>
 <body>
@@ -288,8 +275,6 @@ p.view-sub{color:var(--muted);font-size:14px;margin-bottom:26px}
 </div>
 
 <div id="toast"></div>
-<div id="printArea"></div>
-
 <script src="assets/vendor/pdf-lib.min.js"></script>
 <script src="assets/vendor/jszip.min.js"></script>
 <script src="assets/soundexchange/templates.js"></script>
@@ -1768,14 +1753,10 @@ async function saveContract(estado){
   renderList();
 }
 
-function exportPDF(){
-  $("printArea").innerHTML = `<div class="paper">${$("paper").innerHTML}</div>`;
-  window.print();
-}
 function updateExportButton(){
   const btn=$("exportBtn"), status=$("exportStatus"); if(!btn) return;
   const bundle=state.currentType==="producer"&&state.formData?.sxEnabled;
-  btn.textContent=bundle?"Exportar contrato + paquete SoundExchange (.zip)":"Exportar PDF";
+  btn.textContent=bundle?"Exportar contrato + paquete SoundExchange (.zip)":"Descargar PDF";
   if(status) status.textContent=bundle?"Incluye LOD y Repertoire Chart oficiales completados.":"";
 }
 function safeFilename(value,fallback="documento"){
@@ -1879,27 +1860,107 @@ async function contractPdfBlob(){
     const runs=[{text:element.textContent.trim().toUpperCase(),bold:true}];
     drawWrapped(contractWrappedLines(runs,fonts,10.5,maxWidth),{size:10.5,lineHeight:14}); y-=5;
   };
-  const drawSignatureGrid=element=>{
-    ensureSpace(116); y-=27;
-    const cells=[...element.querySelectorAll(".sig")],gap=36,colWidth=(maxWidth-gap)/2;
-    cells.slice(0,2).forEach((cell,index)=>{
-      const x=left+index*(colWidth+gap); page.drawLine({start:{x,y},end:{x:x+colWidth,y},thickness:.7,color:PDFLib.rgb(.08,.08,.08)});
-      const rows=[]; let current="";
-      const collect=node=>{
-        node.childNodes.forEach(child=>{
-          if(child.nodeType===Node.TEXT_NODE) current+=child.textContent;
-          else if(child.nodeType===Node.ELEMENT_NODE&&child.tagName==="BR"){ if(current.trim()) rows.push(current.trim()); current=""; }
-          else if(child.nodeType===Node.ELEMENT_NODE) collect(child);
+  const plainWrappedLines=(text,font,size,width)=>{
+    const lines=[];
+    String(text||"").split(/\n+/).forEach(paragraph=>{
+      const words=paragraph.trim().split(/\s+/).filter(Boolean); let line="";
+      words.forEach(original=>{
+        const chunks=[]; let word=original;
+        while(font.widthOfTextAtSize(word,size)>width&&word.length>1){
+          let low=1,high=word.length-1,fit=1;
+          while(low<=high){
+            const mid=Math.floor((low+high)/2);
+            if(font.widthOfTextAtSize(word.slice(0,mid),size)<=width){ fit=mid; low=mid+1; }
+            else high=mid-1;
+          }
+          chunks.push(word.slice(0,fit)); word=word.slice(fit);
+        }
+        if(word) chunks.push(word);
+        chunks.forEach(chunk=>{
+          const next=line?`${line} ${chunk}`:chunk;
+          if(line&&font.widthOfTextAtSize(next,size)>width){ lines.push(line); line=chunk; }
+          else line=next;
         });
-      };
-      collect(cell); if(current.trim()) rows.push(current.trim());
-      rows.slice(0,4).forEach((row,rowIndex)=>{
-        const font=rowIndex===0?fonts.bold:fonts.regular,size=rowIndex===0?9.5:8.7;
-        const fitted=pdfFitText(font,row,size,colWidth,6.8);
-        page.drawText(row,{x,y:y-14-rowIndex*12,size:fitted,font,color:PDFLib.rgb(.05,.05,.05)});
       });
+      if(line) lines.push(line);
     });
-    y-=93;
+    return lines.length?lines:[""];
+  };
+  const drawTable=element=>{
+    const rows=[...element.querySelectorAll("tr")]; if(!rows.length) return;
+    const columnCount=Math.max(...rows.map(row=>row.children.length));
+    const weights=columnCount===6?[1.55,.65,.95,1,1.05,.42]
+      :columnCount===3?[1.15,1.5,.8]
+      :Array(columnCount).fill(1);
+    const weightTotal=weights.reduce((sum,value)=>sum+value,0);
+    const widths=weights.map(value=>maxWidth*value/weightTotal);
+    const headerRows=rows.filter(row=>row.closest("thead"));
+    const bodyRows=rows.filter(row=>!row.closest("thead"));
+    const padding=5;
+    const rowLayout=(row,isHeader)=>{
+      const font=isHeader?fonts.bold:fonts.regular;
+      const size=isHeader?7.6:8.6,lineHeight=isHeader?9.3:10.5;
+      const cells=[...row.children];
+      const lines=widths.map((width,index)=>{
+        const value=cells[index]?.textContent.trim()||"";
+        return plainWrappedLines(isHeader?value.toUpperCase():value,font,size,width-padding*2);
+      });
+      const height=Math.max(isHeader?24:25,...lines.map(value=>value.length*lineHeight+padding*2));
+      return {lines,font,size,lineHeight,height,isHeader};
+    };
+    const headerLayouts=headerRows.map(row=>rowLayout(row,true));
+    const headerHeight=headerLayouts.reduce((sum,layout)=>sum+layout.height,0);
+    const drawRow=layout=>{
+      let x=left;
+      layout.lines.forEach((lines,index)=>{
+        const width=widths[index];
+        page.drawRectangle({
+          x,y:y-layout.height,width,height:layout.height,
+          color:layout.isHeader?PDFLib.rgb(.94,.93,.89):PDFLib.rgb(1,1,1),
+          borderColor:PDFLib.rgb(.08,.08,.08),borderWidth:.55
+        });
+        lines.forEach((line,lineIndex)=>{
+          page.drawText(line,{x:x+padding,y:y-padding-layout.size-lineIndex*layout.lineHeight,size:layout.size,font:layout.font,color:PDFLib.rgb(.05,.05,.05)});
+        });
+        x+=width;
+      });
+      y-=layout.height;
+    };
+    const drawHeaders=()=>headerLayouts.forEach(drawRow);
+    const firstBody=bodyRows[0]?rowLayout(bodyRows[0],false):null;
+    y-=2;
+    ensureSpace(headerHeight+(firstBody?.height||0));
+    drawHeaders();
+    bodyRows.forEach((row,index)=>{
+      const layout=index===0&&firstBody?firstBody:rowLayout(row,false);
+      if(y-layout.height<bottom){ newPage(); drawHeaders(); }
+      drawRow(layout);
+    });
+    y-=12;
+  };
+  const drawSignatureGrid=element=>{
+    const cells=[...element.querySelectorAll(".sig")],gap=36,colWidth=(maxWidth-gap)/2;
+    for(let start=0;start<cells.length;start+=2){
+      ensureSpace(112); y-=30;
+      cells.slice(start,start+2).forEach((cell,index)=>{
+        const x=left+index*(colWidth+gap); page.drawLine({start:{x,y},end:{x:x+colWidth,y},thickness:.7,color:PDFLib.rgb(.08,.08,.08)});
+        const rows=[]; let current="";
+        const collect=node=>{
+          node.childNodes.forEach(child=>{
+            if(child.nodeType===Node.TEXT_NODE) current+=child.textContent;
+            else if(child.nodeType===Node.ELEMENT_NODE&&child.tagName==="BR"){ if(current.trim()) rows.push(current.trim()); current=""; }
+            else if(child.nodeType===Node.ELEMENT_NODE) collect(child);
+          });
+        };
+        collect(cell); if(current.trim()) rows.push(current.trim());
+        rows.slice(0,4).forEach((row,rowIndex)=>{
+          const font=rowIndex===0?fonts.bold:fonts.regular,size=rowIndex===0?9.5:8.7;
+          const fitted=pdfFitText(font,row,size,colWidth,6.8);
+          page.drawText(row,{x,y:y-14-rowIndex*12,size:fitted,font,color:PDFLib.rgb(.05,.05,.05)});
+        });
+      });
+      y-=70;
+    }
   };
   newPage();
   [...$("paper").children].forEach(element=>{
@@ -1914,6 +1975,7 @@ async function contractPdfBlob(){
       ensureSpace(20); const lines=contractWrappedLines([{text:element.textContent.trim()}],fonts,8,maxWidth);
       drawWrapped(lines,{size:8,lineHeight:11,center:true,color:PDFLib.rgb(.38,.38,.38)});
     }else if(element.matches("p")) drawParagraph(element);
+    else if(element.matches("table")) drawTable(element);
     else if(element.matches(".sig-grid")) drawSignatureGrid(element);
   });
   const pages=doc.getPages();
@@ -1923,6 +1985,24 @@ async function contractPdfBlob(){
   });
   doc.setTitle(contractTitle(state.currentType,state.formData)); doc.setCreator("Contract Studio");
   return new Blob([await doc.save()],{type:"application/pdf"});
+}
+async function exportPDF(){
+  const btn=$("exportBtn"),status=$("exportStatus");
+  if(btn) btn.disabled=true;
+  if(status) status.textContent="Generando PDF Letter…";
+  try{
+    const blob=await contractPdfBlob();
+    const kind={split:"Split_Autoral",producer:"Producer_Agreement",swap:"Swap_Agreement"}[state.currentType]||"Contrato";
+    downloadBlob(blob,`${safeFilename(contractTitle(state.currentType,state.formData))}_${kind}.pdf`);
+    if(status) status.textContent="PDF descargado.";
+    toast("PDF listo para revisar y firmar.");
+  }catch(error){
+    console.error(error);
+    if(status) status.textContent="No se pudo generar el PDF.";
+    toast(`Error al exportar: ${error.message}`);
+  }finally{
+    if(btn) btn.disabled=false;
+  }
 }
 function pdfFitText(font,text,size,maxWidth,min=5.5){
   let current=size; while(current>min&&font.widthOfTextAtSize(text,current)>maxWidth) current-=0.25; return current;
@@ -2019,7 +2099,7 @@ async function exportSoundExchangePackage(){
   downloadBlob(output,`${title}_Contrato_y_SoundExchange.zip`);
 }
 async function exportDeliverables(){
-  if(!(state.currentType==="producer"&&state.formData?.sxEnabled)){ exportPDF(); return; }
+  if(!(state.currentType==="producer"&&state.formData?.sxEnabled)) return exportPDF();
   const btn=$("exportBtn"), status=$("exportStatus"); btn.disabled=true; status.textContent="Preparando contrato, LOD y Repertoire Chart…";
   try{ await exportSoundExchangePackage(); status.textContent="Paquete completo descargado."; toast("Paquete SoundExchange listo para revisar y firmar."); }
   catch(error){ console.error(error); status.textContent="No se pudo generar el paquete."; toast(`Error al exportar: ${error.message}`); }
@@ -2086,6 +2166,7 @@ async function deleteContract(id){
   state.contratos = state.contratos.filter(x=>x.id!==id);
   saveLocal(); renderList(); toast("Contrato eliminado."); await pushToGitHub();
 }
+
 </script>
 </body>
 </html>
